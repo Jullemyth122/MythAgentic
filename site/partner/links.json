@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "networks": {
+    "partner_concierge": {
+      "https://mythagentic.vercel.app/placement_advisor": {
+        "label": "MythAgentic Placement Advisor"
+      }
+    }
+  }
+}

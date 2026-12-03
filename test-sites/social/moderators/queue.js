@@ -197,7 +197,7 @@
           <b>Video Frame Shield</b>
           <button type="button" class="shield-toggle" id="cw-kids-lock" aria-pressed="true">Kids-Safe Lock: ON</button>
         </div>
-        <span class="stage-copilot__msg">Scans actual video frames &amp; audio (not just title) to hide sensitive or kid-unsafe clips from feeds.</span>
+        <span class="stage-copilot__msg">Inspects the simulated frame &amp; spoken-audio transcript timeline (not just title) to hide sensitive or kid-unsafe clips.</span>
         <div class="shield-filter">
           <input type="text" id="cw-custom-rule" class="shield-filter__input" placeholder="Block from feed (stunts, jump scares, home addresses, scams)…" value="Hide anything sensitive, unsafe for kids, dangerous stunts, or private addresses from feeds">
         </div>

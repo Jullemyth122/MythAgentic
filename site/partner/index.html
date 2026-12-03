@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Partner Caller Demo · Open Agentic Web Peer Composition</title>
+<link rel="stylesheet" href="/assistant.css">
+<style>
+  body { margin: 0; font: 15px/1.55 Inter, system-ui, -apple-system, sans-serif; color: #0f172a; background: #f8fafc; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 28px 20px 48px; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #ccfbf1; color: #0f766e; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+  h1 { margin: 8px 0 6px; font-size: 26px; letter-spacing: -0.02em; }
+  .sub { margin: 0 0 18px; color: #475569; max-width: 68ch; }
+  .meta { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; font-size: 13px; }
+  .meta a { color: #0f766e; font-weight: 600; text-decoration: none; padding: 5px 10px; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; }
+  .meta a:hover { border-color: #0f766e; }
+  #partner-app { min-height: 540px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06); }
+  #partner-status { font-size: 13px; color: #475569; margin: 0 0 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <span class="badge">Open Agentic Web · Live Peer Composition</span>
+    <a href="/" style="color:#0f172a;font-weight:600;text-decoration:none">← Back to MythAgentic</a>
+  </div>
+  <h1>Northstar Web Studio — Partner Caller</h1>
+  <p class="sub">This independent partner network declares <code>allowed_peers: ["https://mythagentic.vercel.app"]</code> and links <code>placement_advisor</code> in <code>partner_concierge.hocon</code> + <code>links.json</code>. Ask it to evaluate any sample site: the vendored runtime shows a consent card, loads MythAgentic's 2-agent HOCON network into your browser, and executes <code>score_page</code> through MythAgentic's <code>bridge/action-bridge.html</code>.</p>
+  <div class="meta">
+    <a href="./agent-manifest.json" target="_blank" rel="noopener">partner agent-manifest.json ↗</a>
+    <a href="./partner_concierge.hocon" target="_blank" rel="noopener">partner_concierge.hocon ↗</a>
+    <a href="./links.json" target="_blank" rel="noopener">links.json ↗</a>
+    <a href="/placement_advisor.hocon" target="_blank" rel="noopener">MythAgentic placement_advisor.hocon ↗</a>
+  </div>
+  <p id="partner-status">Loading Open Agentic Web runtime…</p>
+  <div id="partner-app"></div>
+</div>
+<script type="module">
+  import { boot } from "/runtime/index.js";
+  const status = document.getElementById("partner-status");
+  try {
+    const KEY = "nsweb-byok-profiles-v1";
+    const existing = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (!existing?.profiles?.length) {
+      const res = await fetch("/api/ai-status");
+      if (res.ok) {
+        const { providers = {} } = await res.json();
+        const pick = providers.meta?.serverKey ? providers.meta : providers.gemini?.serverKey ? providers.gemini : null;
+        if (pick) {
+          const now = new Date().toISOString();
+          localStorage.setItem(KEY, JSON.stringify({
+            version: 1, selectedId: "mythagentic", updatedAt: now,
+            profiles: [{ id: "mythagentic", runner: false, updatedAt: now, name: pick.name, key: "server", model: pick.model, router: pick.router }],
+          }));
+        }
+      }
+    }
+    const partnerBase = new URL("./", location.href).href;
+    const booted = await boot("#partner-app", {
+      originUrl: partnerBase,
+      sandboxWorkerUrl: new URL("/runtime/sandbox-worker.js", location.href).href,
+    });
+    const needsKey = !booted.engine.mockLLM && (!booted.engine.byokKey || booted.engine.byokKey === "demo");
+    status.textContent = needsKey
+      ? "Add an AI key in settings below (or set GEMINI_API_KEY in .env) to run live consent-gated peer delegation to MythAgentic."
+      : "Connected: partner_concierge ready → linked peer https://mythagentic.vercel.app/placement_advisor.";
+  } catch (err) {
+    status.textContent = `Could not start partner caller: ${err.message}`;
+  }
+</script>
+</body>
+</html>

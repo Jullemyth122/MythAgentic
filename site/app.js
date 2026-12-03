@@ -3,6 +3,7 @@
 // Scores and decisions are recomputed here with the same rules the server uses.
 
 import { decidePlan, PLACEMENTS, RULES } from "/src/score.js";
+import { ActionBridgeClient } from "/runtime/action-transport.js";
 import { coverSvg } from "./covers.js";
 import { initTune } from "./tune.js";
 
@@ -545,7 +546,7 @@ async function build() {
   sheet.innerHTML = `<div class="loading" style="padding:4rem 1.5rem"><div class="loader"></div><p>Writing the network, manifest and actions, then running the <em>official check</em>.</p></div>`;
   sheet.showModal();
   try {
-    const r = await api("/api/pack", { scanId: state.scan.scanId, sample: state.scan.site?.sample, approved: [...state.approved], values: state.values, tuning: state.tuning });
+    const r = await api("/api/pack", { scanId: state.scan.scanId, sample: state.scan.site?.sample, url: state.scan.site?.origin, approved: [...state.approved], values: state.values, tuning: state.tuning });
     state.pack = { ...r, page: r.previews?.[0]?.path ?? null, side: "after" };
     sheet.classList.toggle("sheet--narrow", !r.previews?.length);
     sheet.innerHTML = `
@@ -767,18 +768,29 @@ async function saveKey(event) {
   }
 }
 
-/* ---------- Live Agent-to-Agent (A2A) Showcase ---------- */
+/* ---------- Live Agent-to-Agent (A2A) Showcase via real ActionBridgeClient ---------- */
 async function runA2aDemo(sampleId) {
   const out = $("#a2a-trace");
   if (!out) return;
   for (const b of document.querySelectorAll("[data-a2a]")) b.setAttribute("aria-pressed", String(b.dataset.a2a === sampleId));
-  out.innerHTML = `<div class="a2a-step"><span class="chip">Running</span> <span>Personal agent discovering MythAgentic manifest and calling <code>website_score_page({ sample: "${esc(sampleId)}" })</code>…</span></div>`;
+  out.innerHTML = `<div class="a2a-step"><span class="chip">Connecting</span> <span>Opening sandboxed <code>/bridge/action-bridge.html</code> iframe &amp; running <code>nsdeploy-actions-v1</code> MessageChannel handshake for <code>score_page({ sample: "${esc(sampleId)}" })</code>…</span></div>`;
+  let bridge = null;
   try {
-    const [wellKnown, manifest, scored] = await Promise.all([
+    const [wellKnown, manifest] = await Promise.all([
       fetch("/.well-known/nsdeploy.json").then((r) => r.json()),
       fetch("/agent-manifest.json").then((r) => r.json()),
-      api("/api/score-page", { sample: sampleId }),
     ]);
+    const bridgeUrl = new URL(manifest.actions?.bridge || "./bridge/action-bridge.html", location.href).href;
+    bridge = new ActionBridgeClient(bridgeUrl, manifest.brand || "MythAgentic Placement Advisor");
+    await bridge.connect(false);
+    const catalog = await bridge.request("catalog");
+    const requestId = `a2a-${sampleId}-${Date.now()}`;
+    const scored = await bridge.request("execute", {
+      name: "score_page",
+      args: { sample: sampleId },
+      requestId,
+    });
+    const bridgeNames = (catalog ?? []).map((a) => `website_${a.name} (${a.effect})`).join(", ");
     const agentTools = scored.recommendedTools ?? [];
     const vetoRows = (scored.vetoes ?? []).map((v) =>
       `<div class="a2a-row a2a-row--veto"><span class="chip tone d-veto">${esc(v.rules.join(" · "))}</span><b>${esc(v.label)}</b><span>${esc(v.note)} — omitted from <code>agentTools</code></span></div>`
@@ -795,12 +807,13 @@ async function runA2aDemo(sampleId) {
         <li>
           <span class="a2a-tag">1 · Discovery</span>
           <div><strong>GET /.well-known/nsdeploy.json → /agent-manifest.json</strong>
-            <p>Found network <code>${esc(manifest.networks?.[0]?.name || "placement_advisor")}</code> (${esc(wellKnown.protocol || "nsdeploy")}) exposing <code>${esc((manifest.actions?.agentTools ?? []).map((t) => `website_${t}`).join(", "))}</code>.</p>
+            <p>Found network <code>${esc(manifest.networks?.[0]?.name || "placement_advisor")}</code> (${esc(wellKnown.protocol || "nsdeploy")}) advertising action bridge <code>${esc(manifest.actions?.bridge || "./bridge/action-bridge.html")}</code>.</p>
           </div>
         </li>
         <li>
-          <span class="a2a-tag">2 · Tool Call</span>
-          <div><strong>POST /api/score-page</strong> <code>{ "sample": "${esc(sampleId)}" }</code>
+          <span class="a2a-tag">2 · Bridge RPC</span>
+          <div><strong>ActionBridgeClient (sandboxed iframe + MessageChannel)</strong>
+            <p>Connected via <code>nsdeploy-actions-v1</code>; discovered bridge catalog <code>${esc(bridgeNames || "website_score_page, website_score_spot")}</code> and executed <code>score_page({ sample: "${esc(sampleId)}" })</code> over the port (requestId <code>${esc(requestId)}</code>).</p>
             <p>Scanned <b>${scored.site.pagesRead} pages</b> of <b>${esc(scored.site.name)}</b> deterministically (0 AI numbers): <b>${scored.summary.agents}</b> agent · <b>${scored.summary.fixes}</b> HTML fix · <b>${scored.summary.vetoes}</b> safety veto · <b>${scored.summary.fine}</b> fine.</p>
           </div>
         </li>
@@ -815,9 +828,12 @@ async function runA2aDemo(sampleId) {
       </ol>
       <div class="a2a-foot">
         <button type="button" class="btn btn-primary btn-sm" data-sample="${esc(sampleId)}">Inspect full placement map for ${esc(scored.site.name)} →</button>
+        <a class="btn btn-secondary btn-sm" href="/partner/" target="_blank" rel="noopener">Open linked Partner Caller ↗</a>
       </div>`;
   } catch (err) {
     out.innerHTML = `<p class="result result--bad">${esc(err.message)}</p>`;
+  } finally {
+    bridge?.dispose();
   }
 }
 
@@ -890,7 +906,7 @@ let resizeTimer;
 addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => fitShots(), 120); });
 addEventListener("storage", renderKeyButton);
 await renderSamples();
-runA2aDemo("clinic");
+runA2aDemo("social");
 const openHash = () => {
   const deep = location.hash.match(/^#sample=([a-z]+)$/);
   if (deep) runScan({ sample: deep[1] });

@@ -89,3 +89,17 @@ test("MythAgentic advisor-actions: score_page and score_spot schemas pass runtim
   });
   assert.ok(registered.has("score_spot"));
 });
+
+test("Partner Caller network passes official build_network.mjs --check with zero warnings and links to MythAgentic placement_advisor", async () => {
+  const script = path.join(root, "vendor", "agentify-website", "scripts", "build_network.mjs");
+  const partnerDir = path.join(root, "site", "partner");
+  const runtimeDir = path.join(root, "vendor", "agentify-website", "runtime");
+  const { stdout } = await run(
+    process.execPath,
+    [script, "partner_concierge.hocon", "--manifest", "agent-manifest.json", "--runtime", runtimeDir, "--check"],
+    { cwd: partnerDir, timeout: 30_000 },
+  );
+  assert.match(stdout, /OK: these files are up to date/);
+  assert.match(stdout, /https:\/\/mythagentic\.vercel\.app\/placement_advisor/);
+  assert.doesNotMatch(stdout, /WARNING:/, "partner caller network should have zero warnings");
+});

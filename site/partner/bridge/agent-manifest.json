@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "partner_concierge"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}

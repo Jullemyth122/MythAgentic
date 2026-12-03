@@ -6,10 +6,40 @@ export class AssistantMount {
 
   static DIALOGS = {};
 
+  static async seedServerKeyIfAvailable() {
+    try {
+      const KEY = "nsweb-byok-profiles-v1";
+      const existing = JSON.parse(localStorage.getItem(KEY) || "null");
+      if (existing?.profiles?.length) return;
+      const res = await fetch("/api/ai-status");
+      if (!res.ok) return;
+      const data = await res.json();
+      const providers = data?.providers ?? {};
+      const pick = providers.meta?.serverKey ? providers.meta : providers.gemini?.serverKey ? providers.gemini : null;
+      if (!pick) return;
+      const now = new Date().toISOString();
+      localStorage.setItem(KEY, JSON.stringify({
+        version: 1,
+        selectedId: "mythagentic",
+        updatedAt: now,
+        profiles: [{
+          id: "mythagentic",
+          runner: false,
+          updatedAt: now,
+          name: pick.name,
+          key: "server",
+          model: pick.model,
+          router: pick.router,
+        }],
+      }));
+    } catch { /* optional */ }
+  }
+
   static async start() {
     const status = document.querySelector("#assistant-status");
     const siteBase = new URL("./", import.meta.url).href;
     try {
+      await AssistantMount.seedServerKeyIfAvailable();
       const { boot } = await import("/runtime/index.js");
       const booted = await boot("#agent-app", {
         originUrl: siteBase,

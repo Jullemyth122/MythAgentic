@@ -1,0 +1,17 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "partner_concierge",
+      "front_man": "partner_concierge",
+      "aliases": [
+        "partner_concierge"
+      ],
+      "url": "partner_concierge"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

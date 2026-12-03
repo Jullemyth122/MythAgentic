@@ -27,17 +27,19 @@ Priority = (Friction × Value × Fit) ÷ (Effort × Risk)      each part 1–5, 
   - **`V3` Secrets (passwords, SSN, tax ID, cards):** never pass through an agent; excluded from `agentTools`.
   - **`V4` Minors' data / children's services:** no agent ever recommended.
 
-### 2. AI Beyond Chatbots — Context-Matched Interfaces Built Into Every Pack
+### 2. AI Beyond Chatbots — Auto-Generated Inline Surfaces + 5 Reference Host-App Workspaces
 Instead of trapping every task inside a generic chat bubble, MythAgentic mounts task-matched, **zero-chat-first** interfaces on top of the official vendored runtime:
+- **Auto-generated for any scanned URL or sample:** Inline form **Magic Fill** bars, **Table Compare Lens**, and **Cited Answer Desk** injected automatically by `src/pack/assistant-dock.js`.
+- **5 Reference Host-App Workspaces** wired cleanly to MythAgentic's `agent:workspace` / `agent:prescreen` hook (`AssistantDock.runQuietly()` → `website_fill_*` → host-app pin/redline visuals, human always clicks confirm):
 
 | Surface | Where It Appears | What Happens on the Page |
 |---|---|---|
-| **Video Frame Shield** | Clipwave Moderation Queue (`moderators/queue.html`) | One-click **`Scan video frames`** inspects actual video frames & spoken audio (not just titles), enforces **`Kids-Safe Lock`** + custom feed filters, drops a crimson **`⚑ 0:08` Flag Pin** on the timeline, and drafts removal for human review. |
+| **Video Frame Shield** | Clipwave Moderation Queue (`moderators/queue.html`) | One-click **`Scan video frames`** inspects the clip's simulated frame-by-frame visual &amp; spoken-audio transcript timeline (not just titles), enforces **`Kids-Safe Lock`** + custom feed filters, drops a crimson **`⚑ 0:08` Flag Pin** on the timeline, and drafts removal for human review. |
 | **Invoice & Scam Radar** | LedgerGuard AP Audit (`audit/desk.html`) | One-click **`Audit invoice`** cross-checks Invoice vs. PO lines, catches duplicate bills & fake-domain bank scams, drops a crimson **`⚑ DIFF PIN`** (`+$420`), and lets visitors **`+ Check your own bill`** live. |
 | **Contract & Lease Redliner** | ClauseLens Contract Desk (`review/redline.html`) | One-click **`Scan clauses`** catches unfair clauses & resolves client/lease disagreements with **`Fair compromise:`** fallback wording, plus **`+ Paste your own contract`** to test any agreement live. |
 | **Auto-Scanner Freight Tracker** | Wayfinder Freight Hub (`track/console.html`) | Carrier barcode & scale scanners auto-feed updates → AI pins the stuck hub (`⚑ EXC-WGT`) and drafts the replacement & claim → the operations lead clicks **Confirm** (`✓ RESOLVED`). |
 | **Live Outage & Rollback Map** | ServerAlert Outage Room (`ops/war-room.html`) | One-click **`Find root cause`** reads error logs, pins **`⚑ ROOT CAUSE`** onto the broken server (`Primary DB`), highlights the trigger log (`02:14:19`), and prepares the one-click undo (`Undo update & restore service`). |
-| **Live Agent-to-Agent (A2A) Showcase** | MythAgentic Homepage (`#a2a`) | Run live discovery (`/.well-known/nsdeploy.json` → `/agent-manifest.json` → `POST /api/score-page`) showing authorized `agentTools`, `V1`–`V4` guardrails, and zero-agent discipline with **zero chatbot UI**. |
+| **Live Action Bridge & Partner Caller** | MythAgentic Homepage (`#a2a`) + `/partner/` | Runs the vendored `ActionBridgeClient` over a sandboxed `/bridge/action-bridge.html` iframe + `MessageChannel` (`nsdeploy-actions-v1`), plus a live linked partner network (`site/partner/`) declaring `allowed_peers` & `links.json` to invoke `placement_advisor` after visitor consent. |
 
 ---
 
@@ -64,7 +66,7 @@ Measured across **13 full, custom-designed sample applications (129 pages total)
 - **Determinism:** `65/65` consecutive scans identical (`100.0%` reproducible, `0` AI-generated numbers).
 - **Generated Packs:** `12/12` pass `vendor/agentify-website/scripts/build_network.mjs --check` (`clear` verified `0` agents).
 - **MythAgentic Advisor Network:** `PASS` with **0 errors, 0 warnings**, verified cross-origin with `check_partner.mjs` sharing read-only `score_page` and `score_spot` via `bridge/bridge-actions.js`.
-- **Automated Test Suite:** `55/55` unit, scanner, golden-plan, workspace, mirror, dock, pack, and advisor tests passing (`npm test`).
+- **Automated Test Suite:** `56/56` unit, scanner, golden-plan, workspace, mirror, dock, pack, advisor, and partner-composition tests passing (`npm test`).
 
 ---
 
@@ -139,7 +141,7 @@ Optional: create a `.env` file (ignored by git) with `GEMINI_API_KEY=...` or `ME
 ### Verification Commands
 
 ```shell
-npm test                 # runs all 55 tests (scanner, golden plans, workspaces, packs, advisor, bridge)
+npm test                 # runs all 56 tests (scanner, golden plans, workspaces, packs, advisor, bridge, partner)
 npm run proof            # runs 65-scan determinism proof + 12 pack checks + V1-V4 checks
 npm run scan -- legal    # CLI scan of any sample: social, fintech, legal, logistics, devops, hotel, clinic, tours, shop, clear, cafe, warehouse, callcenter
 ```
@@ -162,12 +164,12 @@ npx vercel --prod
 | `src/spots.js` | Converts measured DOM signals into scored spots with quoted evidence |
 | `src/scanner/` | Polite HTTP crawler, `robots.txt`, sitemap, DOM measurement, simhash template grouping |
 | `src/pack/` | Official agent pack builder, zero-chat inline AI surfaces (`assistant-dock.js`), `site-actions.js`, mirror & companion modes, ZIP |
-| `site/` | MythAgentic analyzer UI + MythAgentic's own Open Agentic Web network (`placement_advisor.hocon`, `agent-manifest.json`, `.well-known/`, `bridge/bridge-actions.js`, `site.js`) |
-| `server/server.mjs` | Local server & shared request handler (`/api/scan`, `/api/score-page`, `/api/pack`, `/api/zip`, BYOK relay) |
+| `site/` | MythAgentic analyzer UI + MythAgentic's own Open Agentic Web network (`placement_advisor.hocon`, `agent-manifest.json`, `.well-known/`, `bridge/bridge-actions.js`, `partner/`, `site.js`) |
+| `server/server.mjs` | Local server & shared request handler (`/api/scan`, `/api/score-page`, `/api/pack`, `/api/zip`, on-demand `/generated/<sample>/` auto-build, BYOK relay) |
 | `api/index.mjs` & `vercel.json` | Vercel Serverless adapter with full Open Agentic Web CORS headers |
-| `test-sites/` | 14 custom-designed sample sites including 6 flagship interactive workspaces (`social`, `fintech`, `devops`, `logistics`, `legal`, `security`) |
+| `test-sites/` | 13 custom-designed sample sites including 5 flagship interactive workspaces (`social`, `fintech`, `legal`, `logistics`, `devops`) |
 | `scripts/proof.mjs` | Reproducibility, pack compliance, and safety veto proof runner (`npm run proof`) |
-| `tests/` | `node --test` suite (51 tests covering golden plans, packs, dock citations, mirror, and advisor network) |
+| `tests/` | `node --test` suite (56 tests covering golden plans, workspaces, packs, dock citations, mirror, advisor network, and partner composition) |
 | `vendor/agentify-website/` | Official Cognizant AI Labs Open Agentic Web skill & browser runtime, untouched |
 
 ## Licence

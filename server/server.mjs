@@ -37,7 +37,7 @@ const META_ROUTER = "https://api.meta.ai/v1";
 
 /** The sample sites: 5 flagship interactive workspaces + classic business & staff samples. */
 const SAMPLES = [
-  { id: "social", cover: "moderators/queue.html", name: "Clipwave", blurb: "Video Frame Shield & Kids-Safe filter: scans actual video frames (not just titles), hides kid-unsafe or unwanted content from feeds, and drafts moderation.", tags: ["Workspace", "Video Shield"] },
+  { id: "social", cover: "moderators/queue.html", name: "Clipwave", blurb: "Video Frame Shield & Kids-Safe filter: inspects frame-by-frame visual & spoken transcript timelines (not just titles), hides unsafe content from feeds, and drafts moderation.", tags: ["Workspace", "Video Shield"] },
   { id: "fintech", cover: "audit/desk.html", name: "LedgerGuard", blurb: "Invoice & Scam Radar: catches +$420 overcharges, duplicate bills, and fake-domain bank swaps — plus check your own pasted bill live.", tags: ["Workspace", "Finance & Fraud"] },
   { id: "legal", cover: "review/redline.html", name: "ClauseLens", blurb: "Contract & Lease Disagreement Redliner: spots hidden auto-renewal & IP traps, drafts fair compromise wording, and lets you paste your own contract.", tags: ["Workspace", "Contracts"] },
   { id: "logistics", cover: "track/console.html", name: "Wayfinder", blurb: "Auto-Scanner Shipment Hub: warehouse barcode & scale scanners feed anomalies live; AI pinpoints the stuck hub and drafts the fix for the ops lead.", tags: ["Workspace", "Logistics"] },
@@ -78,7 +78,36 @@ const MOUNTS = [
 ];
 
 /** Public agentic-web files on the root mount that cross-origin partners need CORS to read. */
-const PUBLIC_AGENT_PATH = /^\/(\.well-known\/|bridge\/|agent-manifest\.json$|agent-mcp\.json$|links\.json$|placement_advisor\.(network\.json|hocon)$|advisor-actions\.js$)/;
+const PUBLIC_AGENT_PATH = /^\/(\.well-known\/|bridge\/|partner\/|agent-manifest\.json$|agent-mcp\.json$|links\.json$|placement_advisor\.(network\.json|hocon)$|advisor-actions\.js$)/;
+
+/** In-flight auto-builds for sample packs requested before /api/pack was called (e.g. fresh clone). */
+const sampleBuilds = new Map();
+
+/**
+ * Ensures a sample's generated agent pack exists on disk so "Try live" never 404s on a fresh clone.
+ * @param {string} sampleId
+ */
+async function ensureSamplePack(sampleId) {
+  const sample = SAMPLES.find((s) => s.id === sampleId);
+  if (!sample || sample.id === "clear") return false;
+  if (sampleBuilds.has(sampleId)) return sampleBuilds.get(sampleId);
+  const task = (async () => {
+    const outDir = path.join(GENERATED_DIR, sampleId);
+    const origin = `https://${sampleId}.sample`;
+    const crawl = await crawlSite(`${origin}/`, { fetcher: folderFetcher(path.join(ROOT, "test-sites", sampleId), origin), parse });
+    const { size, spots } = findSpots(crawl);
+    const plan = decidePlan(spots, { size });
+    await buildPack({
+      siteName: sample.name,
+      plan,
+      siteDir: path.join(ROOT, "test-sites", sampleId),
+      outDir,
+    });
+    return true;
+  })().finally(() => sampleBuilds.delete(sampleId));
+  sampleBuilds.set(sampleId, task);
+  return task;
+}
 
 /**
  * Refuses URLs that point at this machine or a private network.
@@ -175,6 +204,9 @@ async function pack(body) {
   let kept = scans.get(body.scanId);
   if (!kept && body.sample) {
     const fresh = await scan({ sample: body.sample });
+    kept = scans.get(fresh.scanId);
+  } else if (!kept && body.url) {
+    const fresh = await scan({ url: body.url, permission: true });
     kept = scans.get(fresh.scanId);
   }
   if (!kept) throw new Error("That scan has expired. Scan the site again.");
@@ -299,7 +331,7 @@ async function scorePageApi(body) {
 /**
  * Serves a static file from one of the mounts (trying writable /tmp before bundled packs on Vercel).
  */
-async function serveStatic(req, res, pathname) {
+async function serveStatic(req, res, pathname, retried = false) {
   const matches = MOUNTS.filter((m) => pathname.startsWith(m.prefix));
   for (const mount of matches) {
     let rel = decodeURIComponent(pathname.slice(mount.prefix.length));
@@ -319,6 +351,11 @@ async function serveStatic(req, res, pathname) {
     } catch {
       // Try next matching mount (e.g. bundled generated/ fallback on Vercel).
     }
+  }
+  // Auto-build a sample pack on first visit so "Try live" works out-of-the-box on a fresh clone.
+  const genMatch = !retried && pathname.match(/^\/generated\/([a-z0-9_-]+)\//);
+  if (genMatch && await ensureSamplePack(genMatch[1])) {
+    return serveStatic(req, res, pathname, true);
   }
   return notFound(res);
 }
@@ -447,7 +484,16 @@ export async function handleRequest(req, res) {
     const zip = pathname.match(/^\/api\/zip\/([a-z0-9_-]+)$/);
     if (zip && req.method === "GET") {
       let dir = path.join(GENERATED_DIR, zip[1]);
-      try { await stat(dir); } catch { dir = path.join(BUNDLED_GENERATED_DIR, zip[1]); }
+      try {
+        await stat(dir);
+      } catch {
+        dir = path.join(BUNDLED_GENERATED_DIR, zip[1]);
+        try {
+          await stat(dir);
+        } catch {
+          if (await ensureSamplePack(zip[1])) dir = path.join(GENERATED_DIR, zip[1]);
+        }
+      }
       const files = await listFiles(dir);
       const data = await zipFolder(dir, files, `${zip[1]}-agent-pack`);
       res.writeHead(200, { "content-type": "application/zip", "content-disposition": `attachment; filename="${zip[1]}-agent-pack.zip"` });

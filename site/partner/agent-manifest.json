@@ -1,0 +1,78 @@
+{
+  "brand": "Northstar Web Studio (Partner Caller)",
+  "networks": [
+    {
+      "name": "partner_concierge",
+      "front_man": "partner_concierge",
+      "hocon": "./partner_concierge.network.json",
+      "description": "Partner website assistant that links to MythAgentic Placement Advisor over the Open Agentic Web with visitor consent.",
+      "tags": [
+        "agentified-website",
+        "partner-caller",
+        "peer-composition"
+      ],
+      "sample_queries": [
+        "Ask MythAgentic whether Sunrise Bakery needs any AI agent.",
+        "Ask MythAgentic to score the LedgerGuard invoice desk and check for safety vetoes.",
+        "Ask MythAgentic to score Clipwave and explain which pages are vetoed.",
+        "Can you log into my website or take a payment?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.meta.ai/v1",
+    "mock": false,
+    "byok_router": "https://api.meta.ai/v1"
+  },
+  "allowed_peers": [
+    "https://mythagentic.vercel.app"
+  ],
+  "peer_policy": {
+    "mode": "allowlist",
+    "deny_origins": [],
+    "note": "Calls MythAgentic Placement Advisor over the Open Agentic Web after visitor consent."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "partner_concierge",
+    "front_man": "partner_concierge",
+    "available": false,
+    "reason": "Browser-local partner composition demo calling https://mythagentic.vercel.app/placement_advisor."
+  },
+  "theme": {
+    "primary": "#0f766e"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "partner_concierge",
+        "front_man": "partner_concierge",
+        "aliases": [
+          "partner_concierge"
+        ],
+        "url": "partner_concierge"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./partner-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "read_partners"
+    ]
+  }
+}

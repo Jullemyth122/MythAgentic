@@ -15,7 +15,7 @@ export class AdvisorActions {
   static async registerActions(actions) {
     actions.register({
       name: "score_page",
-      description: "Scan a MythAgentic sample site (clinic, tours, shop, clear, cafe, warehouse, callcenter, social) or a public URL with permission, and return MythAgentic's deterministic placement plan, scores, page fixes, and safety vetoes (V1–V4). Read-only; uses zero AI for numbers.",
+      description: "Scan a MythAgentic sample site (social, fintech, legal, logistics, devops, hotel, clinic, tours, shop, clear, cafe, warehouse, callcenter) or a public URL with permission, and return MythAgentic's deterministic placement plan, scores, page fixes, and safety vetoes (V1–V4). Read-only; uses zero AI for numbers.",
       effect: "read",
       inputSchema: {
         type: "object",
