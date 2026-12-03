@@ -46,6 +46,27 @@
         last = performance.now();
         requestAnimationFrame(tick);
       },
+      seek(sec, { pin = false } = {}) {
+        api.stop();
+        now = Math.max(0, Math.min(duration, sec));
+        draw();
+        // Highlight closest timeline row for that second.
+        let hit = null;
+        for (const l of lines) if (l.t <= now) hit = l;
+        for (const l of lines) l.li.classList.toggle("is-flagged", pin && l === hit);
+        if (pin) {
+          let marker = player.querySelector(".clip__pin");
+          if (!marker) {
+            marker = document.createElement("span");
+            marker.className = "clip__pin";
+            player.querySelector(".clip__bar")?.append(marker);
+          }
+          marker.style.left = `${(now / duration) * 100}%`;
+          marker.dataset.t = fmt(now);
+          player.classList.add("is-flagged-frame");
+          setTimeout(() => player.classList.remove("is-flagged-frame"), 2200);
+        }
+      },
     };
     const tick = (ts) => {
       if (!playing) return;
@@ -98,10 +119,146 @@
   }
   clipSelect?.addEventListener("change", () => { if (clipSelect.value) select(clipSelect.value, { fromForm: true }); });
   const fromLink = () => {
-    const m = /^#(?:clip=)?(cw-d+)$/i.exec(location.hash);
+    const m = /^#(?:clip=)?(cw-\d+)$/i.exec(location.hash);
     return m ? m[1].toUpperCase() : null;
   };
   addEventListener("hashchange", () => { const id = fromLink(); if (id) select(id); });
+
+  // Parse "0:08" or "8" into seconds, then scrub the selected clip to that exact frame + drop a flag pin.
+  const parseSec = (v) => {
+    const s = String(v || "").trim();
+    const mm = /^(\d+):(\d{1,2})/.exec(s);
+    if (mm) return Number(mm[1]) * 60 + Number(mm[2]);
+    const n = /^(\d{1,2})\s*s?$/i.exec(s);
+    return n ? Number(n[1]) : null;
+  };
+  const momentInput = form?.elements.moment;
+  const syncMoment = () => {
+    const sec = parseSec(momentInput?.value);
+    if (sec === null) return;
+    const id = clipSelect?.value || selected;
+    if (id && id !== selected) select(id, { fromForm: true });
+    players.get(id)?.seek(sec, { pin: true });
+  };
+  momentInput?.addEventListener("change", syncMoment);
+  momentInput?.addEventListener("input", syncMoment);
+
+  // Batch triage priority sorting + severity tags (derived strictly from each clip's automated signals).
+  const SEVERITY = {
+    "CW-1047": { rank: 1, tone: "urgent", tag: "Urgent · Self-harm" },
+    "CW-1045": { rank: 2, tone: "high", tag: "High · 52 reports" },
+    "CW-1043": { rank: 3, tone: "high", tag: "High · Watch list" },
+    "CW-1048": { rank: 4, tone: "medium", tag: "Spam cluster · 212×" },
+    "CW-1042": { rank: 5, tone: "medium", tag: "PII detected · 0:08" },
+    "CW-1049": { rank: 6, tone: "review", tag: "Context · 18+ check" },
+    "CW-1046": { rank: 7, tone: "review", tag: "Context · Review" },
+    "CW-1044": { rank: 8, tone: "review", tag: "Context · News" },
+  };
+  const queueList = document.querySelector(".queue-list");
+  const progressBar = document.querySelector(".console__progress");
+  if (queueList && progressBar) {
+    for (const li of queueList.querySelectorAll("li")) {
+      const meta = SEVERITY[li.dataset.pick];
+      if (!meta) continue;
+      li.dataset.rank = String(meta.rank);
+      const badge = document.createElement("em");
+      badge.className = `triage-pill triage-pill--${meta.tone}`;
+      badge.textContent = meta.tag;
+      li.querySelector(".queue-item__text")?.append(badge);
+    }
+    const triageBtn = document.createElement("button");
+    triageBtn.type = "button";
+    triageBtn.className = "queue__triage";
+    triageBtn.textContent = "Sort by severity";
+    let sorted = false;
+    const originalOrder = [...queueList.children];
+    triageBtn.addEventListener("click", () => {
+      sorted = !sorted;
+      triageBtn.setAttribute("aria-pressed", String(sorted));
+      triageBtn.textContent = sorted ? "Sorted: Urgent first" : "Sort by severity";
+      const items = sorted
+        ? [...originalOrder].sort((a, b) => Number(a.dataset.rank || 9) - Number(b.dataset.rank || 9))
+        : originalOrder;
+      for (const item of items) queueList.append(item);
+      if (sorted && items[0]) select(items[0].dataset.pick);
+    });
+    progressBar.append(triageBtn);
+  }
+
+  // Stage-level Video Frame Shield & Kids-Safe Feed Filter (visible when the agent runtime is mounted).
+  const stage = document.querySelector(".console__stage");
+  if (stage) {
+    const bar = document.createElement("div");
+    bar.className = "stage-copilot";
+    bar.hidden = true;
+    bar.innerHTML = `
+      <div class="stage-copilot__copy">
+        <div class="stage-copilot__top">
+          <b>Video Frame Shield</b>
+          <button type="button" class="shield-toggle" id="cw-kids-lock" aria-pressed="true">Kids-Safe Lock: ON</button>
+        </div>
+        <span class="stage-copilot__msg">Scans actual video frames &amp; audio (not just title) to hide sensitive or kid-unsafe clips from feeds.</span>
+        <div class="shield-filter">
+          <input type="text" id="cw-custom-rule" class="shield-filter__input" placeholder="Block from feed (stunts, jump scares, home addresses, scams)…" value="Hide anything sensitive, unsafe for kids, dangerous stunts, or private addresses from feeds">
+        </div>
+      </div>
+      <div class="stage-copilot__actions">
+        <button type="button" class="stage-copilot__btn" id="cw-prescreen">Scan video frames</button>
+      </div>`;
+    stage.prepend(bar);
+    const reveal = () => { if (document.getElementById("assistant")) bar.hidden = false; };
+    reveal();
+    setTimeout(reveal, 500);
+    const btn = bar.querySelector("#cw-prescreen");
+    const msg = bar.querySelector(".stage-copilot__msg");
+    const kidsBtn = bar.querySelector("#cw-kids-lock");
+    const ruleInput = bar.querySelector("#cw-custom-rule");
+    let kidsLock = true;
+    kidsBtn?.addEventListener("click", () => {
+      kidsLock = !kidsLock;
+      kidsBtn.setAttribute("aria-pressed", String(kidsLock));
+      kidsBtn.textContent = kidsLock ? "Kids-Safe Lock: ON" : "Kids-Safe Lock: OFF";
+    });
+    btn.addEventListener("click", () => {
+      const id = selected || "CW-1042";
+      const customRule = (ruleInput?.value || "").trim();
+      const prompt = `Scan the actual video frames and spoken audio timeline of clip ${id} (do not trust the title or caption). ${kidsLock ? "Kids-Safe Lock is ON: flag anything sensitive or unsafe for minors." : ""} User/platform feed rule: "${customRule}". Check Clipwave's rules and call website_fill_queue_form for ${id} with decision, rule, exact timestamp moment (e.g. 0:08), strike, and a brief note on what appeared inside the video frame. Fill the form only — do not apply or submit it yet.`;
+      document.dispatchEvent(new CustomEvent("agent:prescreen", {
+        detail: {
+          clipId: id,
+          prompt,
+          onStart: () => {
+            btn.disabled = true;
+            btn.textContent = "Scanning frames…";
+            msg.textContent = `Inspecting ${id} video frames & audio (not just title) with ${kidsLock ? "Kids-Safe Lock + " : ""}feed filter…`;
+            bar.dataset.state = "busy";
+          },
+          onNeedKey: () => {
+            btn.disabled = false;
+            btn.textContent = "Scan video frames";
+            msg.textContent = "Add an AI key in the Ask Clipwave panel to scan frames live.";
+            bar.dataset.state = "warn";
+          },
+          onDone: (reply) => {
+            btn.disabled = false;
+            btn.textContent = "Scan video frames";
+            bar.dataset.state = "ready";
+            syncMoment();
+            msg.textContent = reply.length > 170 ? `${reply.slice(0, 167)}…` : reply;
+          },
+        },
+      }));
+    });
+    document.addEventListener("agent:filled", () => {
+      syncMoment();
+      btn.disabled = false;
+      btn.textContent = "Scan video frames";
+      bar.dataset.state = "ready";
+      if (!msg.textContent || /Inspecting/.test(msg.textContent)) {
+        msg.textContent = "Frame violation pinned below & feed removal drafted — review and click Apply decision.";
+      }
+    });
+  }
   // The assistant highlights a part of a clip that is not on screen: show that clip.
   new MutationObserver((records) => {
     for (const r of records) {
@@ -162,6 +319,6 @@
   for (const [id, d] of Object.entries(load())) apply(id, d);
   count();
   const linked = fromLink();
-  if (/^#cw-d+$/i.test(location.hash)) scrollTo(0, 0);
+  if (/^#cw-\d+$/i.test(location.hash)) scrollTo(0, 0);
   select(linked && document.querySelector(`.clip[data-clip="${linked}"]`) ? linked : document.querySelector(".clip")?.dataset.clip);
 })();

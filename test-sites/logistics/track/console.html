@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tracking &amp; Exception Console · Wayfinder Freight Hub</title>
+<link rel="stylesheet" href="../style.css">
+<script src="console.js" defer></script>
+</head>
+<body class="page-console">
+<p class="demo">Demo site made for testing MythAgentic. Fictional freight tracking &amp; exception resolution console.</p>
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="../index.html">
+      <svg class="brand__mark" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#0f2238"/><path d="M8 24L18 9l10 15-10-4.5z" fill="#38bdf8"/></svg>
+      <span><span class="brand__name">Wayfinder</span><span class="brand__sub">Freight &amp; Exception Hub</span></span>
+    </a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="../index.html">Overview</a>
+      <a href="console.html" aria-current="page">Tracking Console</a>
+      <a href="../sla-matrix.html">SLA &amp; Claims Matrix</a>
+      <a href="../claims-faq.html">Claims &amp; Customs FAQ</a>
+      <a href="../carrier-vault.html">Carrier API Vault</a>
+      <a href="../contact.html">Dispatch Desk</a>
+    </nav>
+    <a class="header-cta" href="../sla-matrix.html">SLA Matrix</a>
+  </div>
+</header>
+<main>
+  <div class="tr-head">
+    <div>
+      <h1>Shipment Exception Console</h1>
+      <p><b>How it works:</b> 1. Carrier barcode &amp; scale scanners auto-feed updates → 2. AI spots the stuck hub &amp; drafts the fix → 3. The operations lead clicks Confirm.</p>
+    </div>
+    <div class="tr-metrics">
+      <span class="tr-pill" style="color:var(--brand)">Auto-feed: Live Scanners</span>
+      <span class="tr-pill">Exceptions: <strong id="tr-count">5 of 6 active</strong></span>
+      <span class="tr-pill tr-pill--ok">Resolved: <strong id="tr-done">0</strong></span>
+    </div>
+  </div>
+
+  <div class="tracker">
+    <aside class="tr__list" aria-label="Active shipments">
+      <div class="tr__bar">
+        <button type="button" class="tr__sort" id="tr-sort" aria-pressed="false">Urgent exceptions first</button>
+        <button type="button" class="tr__reset" id="tr-reset" hidden>Reset</button>
+      </div>
+      <ol class="pkg-queue" id="pkg-queue">
+        <li data-pkg="WF-7702" data-rank="2" class="is-selected">
+          <button type="button" class="pkg-item">
+            <span class="pkg-item__top"><span>WF-7702</span><span>$1,480</span></span>
+            <span class="pkg-item__title">Studio Camera Kit (ORD→SFO)</span>
+            <span class="pkg-item__meta"><span class="exc-tag exc-tag--high">Weight -0.6 kg</span><span>Regional Sort</span></span>
+          </button>
+        </li>
+        <li data-pkg="WF-7703" data-rank="1">
+          <button type="button" class="pkg-item">
+            <span class="pkg-item__top"><span>WF-7703</span><span>$2,150</span></span>
+            <span class="pkg-item__title">Cold-Chain Lab Kit (BOS→DEN)</span>
+            <span class="pkg-item__meta"><span class="exc-tag exc-tag--high">Temp 14.2°C</span><span>Regional Sort</span></span>
+          </button>
+        </li>
+        <li data-pkg="WF-7701" data-rank="3">
+          <button type="button" class="pkg-item">
+            <span class="pkg-item__top"><span>WF-7701</span><span>$3,200</span></span>
+            <span class="pkg-item__title">Laptop Batch (TYO→LAX)</span>
+            <span class="pkg-item__meta"><span class="exc-tag exc-tag--warn">Customs Hold</span><span>Customs / Port</span></span>
+          </button>
+        </li>
+        <li data-pkg="WF-7704" data-rank="4">
+          <button type="button" class="pkg-item">
+            <span class="pkg-item__top"><span>WF-7704</span><span>$390</span></span>
+            <span class="pkg-item__title">Office Espresso Grinder</span>
+            <span class="pkg-item__meta"><span class="exc-tag exc-tag--warn">Missing Suite #</span><span>Local Depot</span></span>
+          </button>
+        </li>
+        <li data-pkg="WF-7705" data-rank="5">
+          <button type="button" class="pkg-item">
+            <span class="pkg-item__top"><span>WF-7705</span><span>$620</span></span>
+            <span class="pkg-item__title">Acoustic Desk Panels</span>
+            <span class="pkg-item__meta"><span class="exc-tag exc-tag--warn">Weather Delay</span><span>Regional Sort</span></span>
+          </button>
+        </li>
+        <li data-pkg="WF-7706" data-rank="6">
+          <button type="button" class="pkg-item">
+            <span class="pkg-item__top"><span>WF-7706</span><span>$280</span></span>
+            <span class="pkg-item__title">Ergonomic Monitor Arm</span>
+            <span class="pkg-item__meta"><span class="exc-tag exc-tag--ok">On Time</span><span>Local Depot</span></span>
+          </button>
+        </li>
+      </ol>
+    </aside>
+
+    <section class="tr__stage" aria-label="Route corridor map and carrier scan timeline">
+      <div class="route-panel">
+        <div class="route-panel__head">
+          <b>Live Freight Corridor Map</b>
+          <span>Blue = cleared checkpoints · Red = stalled anomaly · Green = resolved</span>
+        </div>
+        <svg class="route-svg" id="route-svg" viewBox="0 0 640 118" role="img" aria-label="5-stage freight corridor route map">
+          <line class="route-track" x1="64" y1="68" x2="576" y2="68"/>
+          <line class="route-track--done" id="route-progress" x1="64" y1="68" x2="192" y2="68"/>
+          <g class="route-node" data-stage="Origin Hub" transform="translate(64,68)"><circle r="10"/><text y="28" text-anchor="middle">Origin Hub</text></g>
+          <g class="route-node" data-stage="Regional Sort" transform="translate(192,68)"><circle r="10"/><text y="28" text-anchor="middle">Regional Sort</text></g>
+          <g class="route-node" data-stage="Customs / Port" transform="translate(320,68)"><circle r="10"/><text y="28" text-anchor="middle">Customs / Port</text></g>
+          <g class="route-node" data-stage="Local Depot" transform="translate(448,68)"><circle r="10"/><text y="28" text-anchor="middle">Local Depot</text></g>
+          <g class="route-node" data-stage="Destination" transform="translate(576,68)"><circle r="10"/><text y="28" text-anchor="middle">Destination</text></g>
+          <g class="route-pin" id="route-pin" transform="translate(124,18)">
+            <rect width="136" height="22" rx="11" fill="#dc2645"/>
+            <text x="68" y="14.5" text-anchor="middle" fill="#fff" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">⚑ STALLED HERE</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- WF-7702 -->
+      <article class="pkg-card is-selected" data-pkg-card="WF-7702" data-title="Studio Camera Kit" data-stage="Regional Sort" data-carrier="AFX-99412">
+        <div class="pkg-card__head">
+          <div>
+            <h2>WF-7702 · Studio Camera Kit (Chicago ORD → San Francisco SFO)</h2>
+            <div class="pkg-card__sub">Carrier Ref: AFX-99412 · Declared Value: $1,480 · Customer: Jordan Lee</div>
+          </div>
+          <span class="pkg-status" data-status>EXCEPTION</span>
+        </div>
+        <div class="telemetry">
+          <span class="tele-chip">Origin Weight: 2.4 kg</span>
+          <span class="tele-chip tele-chip--alert">Latest Scale: 1.8 kg (-0.6 kg drop)</span>
+          <span class="tele-chip">Temp: 19°C (Normal)</span>
+        </div>
+        <ol class="scan-list">
+          <li class="scan-row" data-stage="Origin Hub"><time>Dec 01 08:12</time><b>Origin Hub</b><span>Picked up &amp; weighed at Chicago ORD — sealed carton 2.4 kg.</span></li>
+          <li class="scan-row" data-stage="Regional Sort" data-anomaly="true"><time>Dec 01 19:40</time><b>Regional Sort</b><span>Scale check anomaly at Denver Regional Sort: weight dropped 2.4 kg → 1.8 kg (-0.6 kg); corner tape retaped.</span></li>
+          <li class="scan-row" data-stage="Regional Sort"><time>Dec 02 00:05</time><b>Regional Sort</b><span>Held in Exception Cage awaiting shipper claim / reship instruction.</span></li>
+        </ol>
+      </article>
+
+      <!-- WF-7703 -->
+      <article class="pkg-card" data-pkg-card="WF-7703" data-title="Cold-Chain Lab Kit" data-stage="Regional Sort" data-carrier="MED-33108">
+        <div class="pkg-card__head">
+          <div>
+            <h2>WF-7703 · Cold-Chain Diagnostic Kit (Boston BOS → Denver DEN)</h2>
+            <div class="pkg-card__sub">Carrier Ref: MED-33108 · Declared Value: $2,150 · Limit: 2°C–8°C</div>
+          </div>
+          <span class="pkg-status" data-status>EXCEPTION</span>
+        </div>
+        <div class="telemetry">
+          <span class="tele-chip">Allowed: 2–8°C</span>
+          <span class="tele-chip tele-chip--alert">Sensor Peak: 14.2°C for 52 min</span>
+          <span class="tele-chip">Weight: 3.1 kg (Match)</span>
+        </div>
+        <ol class="scan-list">
+          <li class="scan-row" data-stage="Origin Hub"><time>Dec 01 09:00</time><b>Origin Hub</b><span>Dispatched in active gel-pack cooler — 4.1°C verified.</span></li>
+          <li class="scan-row" data-stage="Regional Sort" data-anomaly="true"><time>Dec 01 21:15</time><b>Regional Sort</b><span>Cold-chain excursion: tarmac delay caused internal probe spike to 14.2°C for 52 minutes (&gt; 8°C / 30 min limit).</span></li>
+        </ol>
+      </article>
+
+      <!-- WF-7701 -->
+      <article class="pkg-card" data-pkg-card="WF-7701" data-title="Laptop Batch" data-stage="Customs / Port" data-carrier="PAC-80114">
+        <div class="pkg-card__head">
+          <div>
+            <h2>WF-7701 · Portable Laptop Batch (Tokyo TYO → Los Angeles LAX)</h2>
+            <div class="pkg-card__sub">Carrier Ref: PAC-80114 · Declared Value: $3,200 · HS Tariff: 8471.30</div>
+          </div>
+          <span class="pkg-status" data-status>EXCEPTION</span>
+        </div>
+        <div class="telemetry">
+          <span class="tele-chip">Weight: 11.2 kg (Match)</span>
+          <span class="tele-chip tele-chip--alert">Customs Hold: Missing HS 8471.30</span>
+        </div>
+        <ol class="scan-list">
+          <li class="scan-row" data-stage="Origin Hub"><time>Nov 30 14:20</time><b>Origin Hub</b><span>Departed Tokyo Narita air freight hub (11.2 kg).</span></li>
+          <li class="scan-row" data-stage="Customs / Port" data-anomaly="true"><time>Dec 01 16:45</time><b>Customs / Port</b><span>LAX Customs clearance hold — commercial invoice missing 6-digit HS tariff code (8471.30). Carton intact.</span></li>
+        </ol>
+      </article>
+
+      <!-- WF-7704 -->
+      <article class="pkg-card" data-pkg-card="WF-7704" data-title="Office Espresso Grinder" data-stage="Local Depot" data-carrier="GRD-51209">
+        <div class="pkg-card__head">
+          <div>
+            <h2>WF-7704 · Commercial Espresso Grinder (Seattle → Austin)</h2>
+            <div class="pkg-card__sub">Carrier Ref: GRD-51209 · Order Record: 410 Congress Ave, Suite 1200</div>
+          </div>
+          <span class="pkg-status" data-status>EXCEPTION</span>
+        </div>
+        <div class="telemetry">
+          <span class="tele-chip">Weight: 8.5 kg (Match)</span>
+          <span class="tele-chip tele-chip--alert">Address: Suite 1200 missing on label</span>
+        </div>
+        <ol class="scan-list">
+          <li class="scan-row" data-stage="Origin Hub"><time>Nov 29 11:00</time><b>Origin Hub</b><span>Dispatched from Seattle warehouse.</span></li>
+          <li class="scan-row" data-stage="Local Depot" data-anomaly="true"><time>Dec 02 07:30</time><b>Local Depot</b><span>Delivery attempted at 410 Congress Ave — commercial tower requires Suite 1200 for reception sign-off.</span></li>
+        </ol>
+      </article>
+
+      <!-- WF-7705 -->
+      <article class="pkg-card" data-pkg-card="WF-7705" data-title="Acoustic Desk Panels" data-stage="Regional Sort" data-carrier="WXR-60442">
+        <div class="pkg-card__head">
+          <div>
+            <h2>WF-7705 · Acoustic Desk Panels (Minneapolis → Chicago)</h2>
+            <div class="pkg-card__sub">Carrier Ref: WXR-60442 · Declared Value: $620</div>
+          </div>
+          <span class="pkg-status" data-status>EXCEPTION</span>
+        </div>
+        <div class="telemetry">
+          <span class="tele-chip">Weight: 14.0 kg (Match)</span>
+          <span class="tele-chip tele-chip--alert">I-94 Winter Storm Ground Stop</span>
+        </div>
+        <ol class="scan-list">
+          <li class="scan-row" data-stage="Regional Sort" data-anomaly="true"><time>Dec 02 04:10</time><b>Regional Sort</b><span>Severe weather delay — I-94 highway closure held linehaul truck 18 hours; parcel undamaged.</span></li>
+        </ol>
+      </article>
+
+      <!-- WF-7706 -->
+      <article class="pkg-card" data-pkg-card="WF-7706" data-title="Ergonomic Monitor Arm" data-stage="Local Depot" data-carrier="ONT-77821">
+        <div class="pkg-card__head">
+          <div>
+            <h2>WF-7706 · Ergonomic Monitor Arm (Dallas → Atlanta)</h2>
+            <div class="pkg-card__sub">Carrier Ref: ONT-77821 · Out for delivery today</div>
+          </div>
+          <span class="pkg-status pkg-status--ok" data-status>ON TIME</span>
+        </div>
+        <div class="telemetry">
+          <span class="tele-chip">Weight: 4.2 kg (Match)</span>
+          <span class="tele-chip">ETA: Today 3:00 PM</span>
+        </div>
+        <ol class="scan-list">
+          <li class="scan-row" data-stage="Local Depot"><time>Dec 02 06:45</time><b>Local Depot</b><span>Loaded onto local delivery van — on schedule.</span></li>
+        </ol>
+      </article>
+    </section>
+
+    <aside class="tr__decide" aria-label="Shipment resolution form">
+      <h3 id="tr-heading">Operations Lead Sign-Off · WF-7702</h3>
+      <p class="tr__hint">Scanners feed the alert automatically; AI drafts the fix; the operations lead confirms.</p>
+      <form id="resolution-form" method="post" action="#resolve">
+        <div class="field">
+          <label for="t-pkg">Shipment</label>
+          <select id="t-pkg" name="shipment" required>
+            <option value="WF-7702">WF-7702 · Studio Camera Kit ($1,480)</option>
+            <option value="WF-7703">WF-7703 · Cold-Chain Lab Kit ($2,150)</option>
+            <option value="WF-7701">WF-7701 · Laptop Batch ($3,200)</option>
+            <option value="WF-7704">WF-7704 · Espresso Grinder ($390)</option>
+            <option value="WF-7705">WF-7705 · Acoustic Desk Panels ($620)</option>
+            <option value="WF-7706">WF-7706 · Ergonomic Monitor Arm ($280)</option>
+          </select>
+        </div>
+        <fieldset class="field">
+          <legend>Resolution action</legend>
+          <div class="chips">
+            <label class="chip-opt"><input type="radio" name="action" value="Express reship + Carrier claim" required><span>Express reship + Claim</span></label>
+            <label class="chip-opt"><input type="radio" name="action" value="Submit customs docs"><span>Submit customs docs</span></label>
+            <label class="chip-opt"><input type="radio" name="action" value="Correct address & redeliver"><span>Fix address</span></label>
+            <label class="chip-opt"><input type="radio" name="action" value="Monitor & notify customer"><span>Monitor &amp; credit</span></label>
+          </div>
+        </fieldset>
+        <div class="field-row">
+          <div class="field">
+            <label for="t-stage">Stalled checkpoint</label>
+            <select id="t-stage" name="stalled_checkpoint" required>
+              <option value="">Select hub…</option>
+              <option value="Origin Hub">Origin Hub</option>
+              <option value="Regional Sort">Regional Sort</option>
+              <option value="Customs / Port">Customs / Port</option>
+              <option value="Local Depot">Local Depot</option>
+              <option value="Destination">Destination</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="t-code">Exception code</label>
+            <select id="t-code" name="exception_code" required>
+              <option value="">Choose code…</option>
+              <option value="EXC-WGT">EXC-WGT · Weight Drop</option>
+              <option value="EXC-COLD">EXC-COLD · Cold-Chain</option>
+              <option value="EXC-CUST">EXC-CUST · Customs Hold</option>
+              <option value="EXC-ADDR">EXC-ADDR · Bad Address</option>
+              <option value="EXC-WX">EXC-WX · Weather Delay</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="t-comp">Compensation tier</label>
+            <input id="t-comp" name="compensation" placeholder="e.g. 100% free overnight reship" required>
+          </div>
+          <div class="field">
+            <label for="t-ref">Carrier ref</label>
+            <input id="t-ref" name="carrier_ref" placeholder="e.g. AFX-99412" required>
+          </div>
+        </div>
+        <div class="field">
+          <label for="t-msg">Customer update &amp; claim summary</label>
+          <textarea id="t-msg" name="customer_update" rows="3" placeholder="Plain-language explanation and next step for the customer…" required></textarea>
+        </div>
+        <div class="field">
+          <label><input type="checkbox" name="notify_customer" value="yes" style="width:auto;margin-right:6px"> Email customer update &amp; attach carrier telemetry</label>
+        </div>
+        <button type="submit" class="submit-btn">Confirm resolution</button>
+        <div class="tr-toast" id="tr-toast" hidden></div>
+      </form>
+    </aside>
+  </div>
+</main>
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <span><strong>Wayfinder Freight Hub</strong> · Practice exception resolution console.</span>
+    <span>Hours: Open Daily 7:00 AM to 10:00 PM ET</span>
+  </div>
+</footer>
+</body>
+</html>

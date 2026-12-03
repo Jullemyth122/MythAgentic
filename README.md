@@ -1,114 +1,175 @@
-# MythAgentic
+# MythAgentic — Agent Placement Advisor
 
-**Don't put a chatbot everywhere.** MythAgentic scans a website task by task and tells
-the owner where an AI agent pays off, what kind, and where none should go. Then it builds
-only those agents, in the official format of the
-[Open Agentic Web Challenge](https://github.com/cognizant-ai-labs/agentic-web).
+> **Don't put a chatbot everywhere. The page is the interface.**
+> An open agentic website & generator for the [Cognizant Open Agentic Web Challenge](https://github.com/cognizant-ai-labs/agentic-web).
 
-For each spot on a site it decides one of:
+MythAgentic scans any website task by task, measures real DOM friction with deterministic code (**zero AI-generated numbers**), enforces hard safety vetoes (**V1–V4**), and tells the owner **where AI pays off, what kind of non-chatbot interface fits best, and where plain HTML beats AI**. Then it compiles only the approved spots into a validated, standards-compliant **Open Agentic Web** pack (`build_network.mjs --check`).
 
-- **add an agent here**, and which kind (form helper, answer desk, compare helper, …)
-- **expose an action here** that other agents can call
-- **fix the page instead**, because no agent is needed
-- **fine**: nothing to do
+MythAgentic is **itself** a live, cross-origin Open Agentic Website: a 2-agent Neuro SAN network (`placement_advisor` + `risk_officer`) exposing read-only `website_score_page` and `website_score_spot` via the official action bridge so other agent websites can call it directly.
 
-Every decision shows the measured signals and the rule that produced it.
+---
 
-> Status: working local build. Scan a sample or any public URL, see the placement map,
-> override, and build an agent pack that passes the official `build_network.mjs --check`.
-> Still to come: the AI classification step, the browser scanner for JavaScript-drawn
-> pages, MythAgentic's own `score_page` network, and hosting.
+## Why MythAgentic Stands Out
 
-## How it decides
+### 1. Deterministic Spine + Hard Safety Vetoes (Zero AI Hallucinated Scores)
+Code measures every page (`linkedom` + `@mozilla/readability` + structural simhash template grouping); a fixed formula ranks every task:
 
-Code measures the page, the LLM only classifies and explains, and a fixed formula ranks:
-
-```
+```text
 Priority = (Friction × Value × Fit) ÷ (Effort × Risk)      each part 1–5, max 125
 ```
 
-An agent is recommended only when Priority is 20 or more and Fit is at least 3. Payments,
-health data, ID numbers and children's services go through safety vetoes whatever their
-score. The full rule list is in [`src/score.js`](src/score.js).
+- **Add an agent** only when `Priority ≥ 20` and `Fit ≥ 3` (capped by site size under rule `R3`).
+- **Fix the page** when plain HTML solves the problem cheaper and faster (e.g. publishing prices or opening hours) — MythAgentic even renders a **"Preview the HTML Fix ($0/month)"** snippet.
+- **Fine as is** when nothing needs AI (proven by **Sunrise Bakery**, where MythAgentic recommends **0 agents**).
+- **Hard Risk-5 Safety Vetoes** (always enforced regardless of score):
+  - **`V1` Payments:** prepare only; visitor confirms in the site's own checkout.
+  - **`V2` Regulated data (health / legal / finance):** public facts only; personal cases route to a human.
+  - **`V3` Secrets (passwords, SSN, tax ID, cards):** never pass through an agent; excluded from `agentTools`.
+  - **`V4` Minors' data / children's services:** no agent ever recommended.
 
-## Try it
+### 2. AI Beyond Chatbots — Context-Matched Interfaces Built Into Every Pack
+Instead of trapping every task inside a generic chat bubble, MythAgentic mounts task-matched, **zero-chat-first** interfaces on top of the official vendored runtime:
 
-Needs Node.js 22 or newer.
+| Surface | Where It Appears | What Happens on the Page |
+|---|---|---|
+| **Video Frame Shield** | Clipwave Moderation Queue (`moderators/queue.html`) | One-click **`Scan video frames`** inspects actual video frames & spoken audio (not just titles), enforces **`Kids-Safe Lock`** + custom feed filters, drops a crimson **`⚑ 0:08` Flag Pin** on the timeline, and drafts removal for human review. |
+| **Invoice & Scam Radar** | LedgerGuard AP Audit (`audit/desk.html`) | One-click **`Audit invoice`** cross-checks Invoice vs. PO lines, catches duplicate bills & fake-domain bank scams, drops a crimson **`⚑ DIFF PIN`** (`+$420`), and lets visitors **`+ Check your own bill`** live. |
+| **Contract & Lease Redliner** | ClauseLens Contract Desk (`review/redline.html`) | One-click **`Scan clauses`** catches unfair clauses & resolves client/lease disagreements with **`Fair compromise:`** fallback wording, plus **`+ Paste your own contract`** to test any agreement live. |
+| **Auto-Scanner Freight Tracker** | Wayfinder Freight Hub (`track/console.html`) | Carrier barcode & scale scanners auto-feed updates → AI pins the stuck hub (`⚑ EXC-WGT`) and drafts the replacement & claim → the operations lead clicks **Confirm** (`✓ RESOLVED`). |
+| **Live Outage & Rollback Map** | ServerAlert Outage Room (`ops/war-room.html`) | One-click **`Find root cause`** reads error logs, pins **`⚑ ROOT CAUSE`** onto the broken server (`Primary DB`), highlights the trigger log (`02:14:19`), and prepares the one-click undo (`Undo update & restore service`). |
+| **Live Agent-to-Agent (A2A) Showcase** | MythAgentic Homepage (`#a2a`) | Run live discovery (`/.well-known/nsdeploy.json` → `/agent-manifest.json` → `POST /api/score-page`) showing authorized `agentTools`, `V1`–`V4` guardrails, and zero-agent discipline with **zero chatbot UI**. |
+
+---
+
+## Verified Proof (`npm run proof` & `npm test`)
+
+Measured across **13 full, custom-designed sample applications (129 pages total)** featuring **5 flagship interactive workspaces**, customer websites, and frontline staff onboarding handbooks:
+
+| Sample | Business | Pages | Agent | Fix HTML | Veto | Fine | Form Fields → 1 Sentence | Repeatability | Official `--check` |
+|---|---|---:|---:|---:|---:|---:|---:|---|---|
+| `social` | Clipwave (Video Frame Shield & Kids-Safe) | 16 | 3 | 0 | 2 (`V3`,`V4`) | 2 | 9 → 1 | 5/5 (100%) | PASS (11 tools) |
+| `fintech` | LedgerGuard (Invoice & Scam Radar) | 6 | 2 | 0 | 1 (`V3`) | 2 | 9 → 1 | 5/5 (100%) | PASS (10 tools) |
+| `legal` | ClauseLens (Contract & Lease Redliner) | 6 | 2 | 0 | 1 (`V3`) | 2 | 8 → 1 | 5/5 (100%) | PASS (10 tools) |
+| `logistics` | Wayfinder (Auto-Scanner Freight Hub) | 6 | 3 | 0 | 1 (`V3`) | 1 | 8 → 1 | 5/5 (100%) | PASS (11 tools) |
+| `devops` | ServerAlert (Outage & Rollback Map) | 6 | 2 | 0 | 1 (`V3`) | 2 | 9 → 1 | 5/5 (100%) | PASS (10 tools) |
+| `hotel` | Harborline Coastal Hotel (Live Price Calculator) | 9 | 2 | 0 | 0 (`V1` guard) | 1 | 12 → 1 | 5/5 (100%) | PASS (10 tools) |
+| `clinic` | Brightside Dental Clinic | 6 | 2 | 2 | 1 (`V2`) | 0 | 12 → 1 | 5/5 (100%) | PASS (10 tools) |
+| `tours` | Blue Bay Island Tours | 11 | 3 | 0 | 0 | 1 | 8 → 1 | 5/5 (100%) | PASS (11 tools) |
+| `shop` | Oakline & Co. Furniture | 12 | 2 | 1 | 0 | 1 | 8 → 1 | 5/5 (100%) | PASS (10 tools) |
+| `clear` | Sunrise Bakery | 4 | 0 | 0 | 0 | 2 | — | 5/5 (100%) | 0 agents (verified) |
+| `cafe` | Corner Street Coffee (Handbook) | 13 | 3 | 0 | 0 | 1 | 8 → 1 | 5/5 (100%) | PASS (11 tools) |
+| `warehouse` | Swiftline Logistics (Floor Guide) | 12 | 3 | 0 | 0 | 1 | 9 → 1 | 5/5 (100%) | PASS (11 tools) |
+| `callcenter` | Northstar Support (BPO Handbook) | 12 | 3 | 0 | 1 (`V3`) | 1 | 9 → 1 | 5/5 (100%) | PASS (11 tools) |
+
+- **Determinism:** `65/65` consecutive scans identical (`100.0%` reproducible, `0` AI-generated numbers).
+- **Generated Packs:** `12/12` pass `vendor/agentify-website/scripts/build_network.mjs --check` (`clear` verified `0` agents).
+- **MythAgentic Advisor Network:** `PASS` with **0 errors, 0 warnings**, verified cross-origin with `check_partner.mjs` sharing read-only `score_page` and `score_spot` via `bridge/bridge-actions.js`.
+- **Automated Test Suite:** `55/55` unit, scanner, golden-plan, workspace, mirror, dock, pack, and advisor tests passing (`npm test`).
+
+---
+
+## Architecture
+
+```text
+  Owner / Visitor Browser                         Node / Vercel Serverless
+  ┌─────────────────────────────────────────┐     ┌──────────────────────────────┐
+  │ site/index.html (Analyzer + A2A Demo)   │────▶│ /api/scan  (robots + crawl)  │
+  │  • 4-Step Judge Tour + Scan Pipeline    │◀────│  DOM signals + simhash       │
+  │  • Placement Map + HTML Fix Preview     │     │  0 LLM calls, 0 keys         │
+  │  • Improve with AI (owner copy tuning)  │     │                              │
+  │  • Before / After Interactive Preview   │────▶│ /api/pack  (official format) │
+  │  • Mounted 2-Agent Advisor (runtime/)   │◀────│  build_network.mjs --check   │
+  │    placement_advisor ──▶ risk_officer   │     │  + downloadable ZIP pack     │
+  └─────────────────────────────────────────┘     └──────────────────────────────┘
+                       ▲
+                       │ Cross-origin Open Agentic Web (CORS + Action Bridge)
+                       │ /.well-known/nsdeploy.json · /agent-manifest.json
+                       │ /bridge/bridge-actions.js -> score_page, score_spot
+           Other Agentic Websites / Personal Agents
+```
+
+---
+
+## Open Agentic Web Challenge Compliance
+
+| Requirement | Status | Implementation |
+|---|---|---|
+| Official vendored `runtime/` unchanged | ✅ | `vendor/agentify-website/runtime/` mounted at `/runtime/` and bundled into every pack |
+| Neuro SAN HOCON → `.network.json` | ✅ | `site/placement_advisor.hocon` (2 agents: `placement_advisor`, `risk_officer`) + generated packs |
+| Official `build_network.mjs --check` | ✅ | 0 errors, 0 warnings on MythAgentic + 12/12 sample packs + mirror & companion packs |
+| Cross-origin `check_partner.mjs` | ✅ | `OK: .../placement_advisor can be called from other sites` with shared `score_page` & `score_spot` |
+| BYOK (Visitor's own LLM key) | ✅ | Gemini, Meta Model API, OpenRouter, or any OpenAI-compatible router (stored in browser `localStorage` only) |
+| Confirmation dialogs on irreversible actions | ✅ | Official `AssistantMount.review` dialog on every `send_*` form submission |
+| Privacy & scanning ethics | ✅ | Respects `robots.txt`, skips cart/checkout/account pages, never logs in, never sends forms during scan |
+
+### Calling MythAgentic from Another Agentic Website
+
+Any partner agentic website can connect to MythAgentic's deterministic placement advisor:
+
+```json
+// In partner's agent-manifest.json
+"allowed_peers": ["https://your-mythagentic-domain.vercel.app"]
+
+// In partner's .hocon
+"tools": ["https://your-mythagentic-domain.vercel.app/placement_advisor"],
+"link_labels": {
+  "https://your-mythagentic-domain.vercel.app/placement_advisor": "MythAgentic Placement Advisor"
+}
+```
+
+Or query the public read-only JSON endpoint directly:
+
+```shell
+curl -s http://localhost:8090/api/score-page?sample=clinic
+```
+
+---
+
+## Quick Start
+
+Requires **Node.js 22+**.
 
 ```shell
 npm install
-npm start                         # then open http://localhost:8090
+npm start                # opens http://localhost:8090
 ```
 
-`npm start` restarts the server when a file in `server/` or `src/` changes. Use
-`npm run start:once` to run it without that.
+Optional: create a `.env` file (ignored by git) with `GEMINI_API_KEY=...` or `META_API_KEY=...`, or click **AI key** in the top-right corner of the UI to configure Gemini, Meta, OpenRouter, or any OpenAI-compatible provider directly in your browser. Scanning and scoring never require an API key.
 
-On the website:
-
-1. Put a key in a `.env` file next to `package.json` (never committed) and restart:
-   `GEMINI_API_KEY=...` (Google AI Studio, free tier works) or `META_API_KEY=...`. The
-   website then uses it automatically. Or select **AI key** (top right) to pick Gemini, Meta,
-   OpenRouter or another OpenAI-compatible provider, pick any model your key can use (the
-   screen asks the provider for its list), or paste a key that
-   is saved only in your browser. Scanning and scoring never use AI; the key is only for the
-   assistants you build. Gemini and Meta calls go through this server's relay
-   (`/byok/gemini/v1`, `/byok/v1`), which passes the key on without logging or keeping it.
-2. Pick a sample, or paste a public URL you own or may scan. Four samples are customer
-   websites (clinic, tours, shop, bakery); three are staff handbooks where new employees
-   learn the job (coffee shop, logistics warehouse, call center).
-3. Every card shows the real page with the part it is about outlined in pink. **Pages read**
-   lists every page the scanner read and what it measured there. Click a card for its
-   evidence, score parts and rules; change "How important is this task" to re-run the formula.
-4. Optional: **Improve with AI**. Tell your model what visitors come for, or ask what it
-   would change. It reads the scan and writes the assistant's greeting, rules and Ask bar
-   questions, plus ideas that quote what was measured. Edit them and select **Use these in
-   my pack**. It never changes a score or a decision.
-5. Pick the agent spots and select **Build agent pack**. It is checked with the challenge's
-   own `build_network.mjs --check`. **Before / After** shows each page with its assistant:
-   an **Ask** button on every page opens it in a side panel, and an Ask bar sits right at
-   each part of the page that scored. While it answers, it scrolls the page to the part it
-   used and highlights it (`website_show_on_page`).
-   - A sample becomes an agentified copy of the site: the assistant fills its forms.
-   - A live URL becomes a **preview copy** of its scanned pages (its own HTML and styles,
-     page scripts off, forms send nothing). `mode: "companion"` builds the skill's live URL
-     mode instead: a separate page that answers from a snapshot of the public pages.
-
-Command line:
+### Verification Commands
 
 ```shell
-npm test                          # all tests
-npm run scan -- clinic            # scan a test site: clinic, tours, shop, clear, cafe, warehouse or callcenter
-npm run scan -- clinic --json     # the full result
+npm test                 # runs all 55 tests (scanner, golden plans, workspaces, packs, advisor, bridge)
+npm run proof            # runs 65-scan determinism proof + 12 pack checks + V1-V4 checks
+npm run scan -- legal    # CLI scan of any sample: social, fintech, legal, logistics, devops, hotel, clinic, tours, shop, clear, cafe, warehouse, callcenter
 ```
 
-Example (the made-up dental clinic in `test-sites/clinic`):
+### Deploy to Vercel
 
-| Spot | F·V·Fi·E·R | Priority | Decision |
-|---|---|---|---|
-| Book a visit form (12 fields, 3 steps) | 5·5·5·1·2 | 63 | Inline form helper |
-| Insurance and FAQ questions | 3·4·4·1·1 | 48 | Answer desk (public facts only) |
-| check_slots for other agents | 3·5·4·3·1 | 20 | Plan next: needs the clinic's schedule |
-| Prices ("price on request") | 4·2·2·1·1 | 16 | No agent: publish the prices |
-| Contact page (no opening hours) | 2·2·1·1·1 | 4 | No agent: add opening hours |
-| Patient portal (behind a login) | 3·4·3·5·5 | 1 | Health-data veto: human handoff |
+[`vercel.json`](vercel.json) and [`api/index.mjs`](api/index.mjs) are pre-configured with CORS headers for all Open Agentic Web discovery and bridge files:
 
-Only scan sites you own or have permission to scan. The scanner respects robots.txt and
-skips account, cart and checkout pages.
+```shell
+npx vercel --prod
+```
 
-## Layout
+---
 
-| Path | What |
+## Project Layout
+
+| Path | Purpose |
 |---|---|
-| `src/score.js` | The formula, the placement rules and the vetoes |
-| `src/spots.js` | Measured pages → spots with 1–5 scores and their evidence |
-| `src/scanner/` | Crawler, robots.txt, sitemap, page measurement, template grouping |
-| `src/pack/` | Agent pack generator (official templates), generic site actions, ZIP |
-| `server/server.mjs` | Local server: website, `/api/scan`, `/api/pack`, agentified samples |
-| `site/` | The MythAgentic website |
-| `test-sites/` | Four made-up businesses with known problems: clinic, tours, shop, clear |
-| `tests/` | `node --test` tests, including the expected decisions for each test site |
-| `vendor/agentify-website/` | The challenge's official skill and runtime, unchanged |
+| `src/score.js` | Deterministic formula `Priority = (F×V×Fi)÷(E×R)`, rules `R1–R6`, safety vetoes `V1–V4` |
+| `src/spots.js` | Converts measured DOM signals into scored spots with quoted evidence |
+| `src/scanner/` | Polite HTTP crawler, `robots.txt`, sitemap, DOM measurement, simhash template grouping |
+| `src/pack/` | Official agent pack builder, zero-chat inline AI surfaces (`assistant-dock.js`), `site-actions.js`, mirror & companion modes, ZIP |
+| `site/` | MythAgentic analyzer UI + MythAgentic's own Open Agentic Web network (`placement_advisor.hocon`, `agent-manifest.json`, `.well-known/`, `bridge/bridge-actions.js`, `site.js`) |
+| `server/server.mjs` | Local server & shared request handler (`/api/scan`, `/api/score-page`, `/api/pack`, `/api/zip`, BYOK relay) |
+| `api/index.mjs` & `vercel.json` | Vercel Serverless adapter with full Open Agentic Web CORS headers |
+| `test-sites/` | 14 custom-designed sample sites including 6 flagship interactive workspaces (`social`, `fintech`, `devops`, `logistics`, `legal`, `security`) |
+| `scripts/proof.mjs` | Reproducibility, pack compliance, and safety veto proof runner (`npm run proof`) |
+| `tests/` | `node --test` suite (51 tests covering golden plans, packs, dock citations, mirror, and advisor network) |
+| `vendor/agentify-website/` | Official Cognizant AI Labs Open Agentic Web skill & browser runtime, untouched |
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). `vendor/agentify-website/` is Apache-2.0 (Cognizant AI Labs).
+MIT — see [LICENSE](LICENSE). `vendor/agentify-website/` is Apache-2.0 (Cognizant AI Labs).

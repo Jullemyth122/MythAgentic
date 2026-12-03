@@ -191,6 +191,10 @@ export class PackActions {
     const form = PackActions.formOf(spot);
     if (!form) return { ok: false, reason: `This form is on another page. Ask the visitor to open ${PackActions.pageUrl(spot.path).href} first.` };
     const filled = [];
+    const touched = [];
+    for (const old of form.querySelectorAll(".agent-field-filled, .agent-field-missing")) {
+      old.classList.remove("agent-field-filled", "agent-field-missing");
+    }
     for (const [name, value] of Object.entries(args)) {
       const controls = [...form.elements].filter((el) => el.name === name);
       if (controls.length === 0) continue;
@@ -208,14 +212,32 @@ export class PackActions {
       }
       first.dispatchEvent(new Event("input", { bubbles: true }));
       first.dispatchEvent(new Event("change", { bubbles: true }));
+      const visual = first.type === "radio" ? (controls.find((c) => c.checked)?.closest("label") ?? first.closest("fieldset") ?? first) : first;
+      touched.push(visual);
       filled.push(name);
     }
+    touched.forEach((el, idx) => {
+      const delay = Math.min(idx * 90, 900);
+      setTimeout(() => {
+        el.classList.add("agent-field-filled");
+        setTimeout(() => el.classList.remove("agent-field-filled"), 3600);
+      }, delay);
+    });
     PackActions.spotlight(form);
     const past = PackActions.pastDates(form);
+    const stillEmpty = PackActions.missing(form);
+    for (const el of form.elements) {
+      if (!el.name || el.checkValidity()) continue;
+      el.classList.add("agent-field-missing");
+      const clear = () => { if (el.checkValidity()) el.classList.remove("agent-field-missing"); };
+      el.addEventListener("input", clear, { once: true });
+      el.addEventListener("change", clear, { once: true });
+    }
+    PackActions.ui("filled", { spotId: spot.id, title: spot.title, filled, stillEmpty, past });
     if (past.length > 0) {
       return { ok: false, filled, reason: `${past.join(", ")} is in the past. Today is ${PackActions.today().text}. Fill the date again.` };
     }
-    return { ok: true, filled, stillEmpty: PackActions.missing(form), note: "Nothing was sent. The visitor can check the form on the page." };
+    return { ok: true, filled, stillEmpty, note: "Nothing was sent. The visitor can check the form on the page." };
   }
 
   /**
@@ -629,15 +651,20 @@ export class PackActions {
     if (!best) return { ok: true, found: false, note: "No table on the open page has those rows or columns." };
     // The note first: showing it clears what was drawn before, then the new marks go on.
     PackActions.ui("tour", { title: "", steps: [{ el: best.table, note: note || "Highlighted in the table." }] });
-    for (const el of document.querySelectorAll(".agent-row, .agent-col, .agent-table-focus")) el.classList.remove("agent-row", "agent-col", "agent-table-focus");
+    for (const el of document.querySelectorAll(".agent-row, .agent-row--best, .agent-col, .agent-table-focus")) el.classList.remove("agent-row", "agent-row--best", "agent-col", "agent-table-focus");
     const colIndex = best.header.map((h, i) => (columns.some((c) => same(c, h)) ? i : -1)).filter((i) => i >= 0);
     const marked = [];
     best.trs.forEach((tr, i) => {
       const cells = [...tr.querySelectorAll("th, td")];
-      if (i > 0 && rows.some((r) => same(r, textOf(cells[0])))) { tr.classList.add("agent-row"); marked.push(textOf(cells[0])); }
+      if (i > 0 && rows.some((r) => same(r, textOf(cells[0])))) {
+        tr.classList.add("agent-row");
+        if (marked.length === 0) tr.classList.add("agent-row--best");
+        marked.push(textOf(cells[0]));
+      }
       for (const c of colIndex) cells[c]?.classList.add("agent-col");
     });
     if (marked.length) best.table.classList.add("agent-table-focus");
+    PackActions.ui("table", { rows: marked, columns: colIndex.map((i) => best.header[i]), note: note || "" });
     return { ok: true, found: true, rows: marked, columns: colIndex.map((i) => best.header[i]) };
   }
 

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SLA &amp; Claims Matrix · Wayfinder Freight Hub</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<p class="demo">Demo site made for testing MythAgentic. Fictional freight compensation matrix.</p>
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="index.html">
+      <svg class="brand__mark" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#0f2238"/><path d="M8 24L18 9l10 15-10-4.5z" fill="#38bdf8"/></svg>
+      <span><span class="brand__name">Wayfinder</span><span class="brand__sub">Freight &amp; Exception Hub</span></span>
+    </a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="index.html">Overview</a>
+      <a href="track/console.html">Tracking Console</a>
+      <a href="sla-matrix.html" aria-current="page">SLA &amp; Claims Matrix</a>
+      <a href="claims-faq.html">Claims &amp; Customs FAQ</a>
+      <a href="carrier-vault.html">Carrier API Vault</a>
+      <a href="contact.html">Dispatch Desk</a>
+    </nav>
+    <a class="header-cta" href="track/console.html">Open Tracking Console</a>
+  </div>
+</header>
+<main>
+  <h1>Carrier Exception &amp; Compensation Matrix</h1>
+  <p class="lead">Match the shipment exception code to the authorized resolution, claim liability, and customer compensation tier.</p>
+  <table>
+    <thead>
+      <tr>
+        <th>Exception Code</th>
+        <th>Trigger Signal</th>
+        <th>Authorized Resolution</th>
+        <th>Compensation Tier</th>
+        <th>Carrier Liability</th>
+        <th>Target SLA</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>EXC-CUST · Customs Hold</td><td>Missing HS tariff code or commercial invoice</td><td>Submit customs docs</td><td>Free expedited release</td><td>Shipper / Broker</td><td>4 hours</td></tr>
+      <tr><td>EXC-WGT · Weight Drop / Pilferage</td><td>Scale scan drop &gt; 0.3 kg between hubs</td><td>Express reship + Carrier claim</td><td>100% free overnight reship</td><td>Carrier 100% ($250–$2,500)</td><td>2 hours</td></tr>
+      <tr><td>EXC-COLD · Cold-Chain Breach</td><td>Sensor &gt; 8°C for &gt; 30 min on medical/food</td><td>Express reship + Carrier claim</td><td>100% replacement + priority air</td><td>Carrier 100%</td><td>1 hour</td></tr>
+      <tr><td>EXC-ADDR · Incomplete Address</td><td>Missing suite/unit number at Local Depot</td><td>Correct address &amp; redeliver</td><td>No fee on first correction</td><td>Customer / Merchant</td><td>6 hours</td></tr>
+      <tr><td>EXC-WX · Severe Weather Delay</td><td>Airport ground stop or highway closure</td><td>Monitor &amp; notify customer</td><td>Shipping fee credit ($15)</td><td>Force majeure</td><td>24 hours</td></tr>
+      <tr><td>EXC-MISS · Missed Scan &gt; 48h</td><td>No facility scan for 48+ hours</td><td>Open trace + hold refund</td><td>$25 credit after 72h</td><td>Carrier trace</td><td>12 hours</td></tr>
+      <tr><td>EXC-DMG · Crushed Outer Carton</td><td>Hub photo shows torn/wet packaging</td><td>Express reship + Carrier claim</td><td>100% free replacement</td><td>Carrier 100%</td><td>4 hours</td></tr>
+      <tr><td>EXC-RTS · Refused by Recipient</td><td>Recipient declined delivery at door</td><td>Restock &amp; partial refund</td><td>Order minus return postage</td><td>Recipient</td><td>48 hours</td></tr>
+    </tbody>
+  </table>
+</main>
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <span><strong>Wayfinder Freight Hub</strong> · SLA Matrix.</span>
+    <span>Hours: Open Daily 7:00 AM to 10:00 PM ET</span>
+  </div>
+</footer>
+</body>
+</html>

@@ -10,10 +10,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,300..800;1,14..32,300..800&display=swap">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="assistant.css">
+<link rel="stylesheet" href="/src/pack/assistant-dock.css">
 <script>
   try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
 </script>
 <script type="module" src="app.js"></script>
+<script type="module" src="site.js"></script>
+<script type="module" src="advisor-dock.js"></script>
 </head>
 <body>
 <header class="nav">
@@ -27,6 +31,7 @@
       <a href="#" data-go="home" class="nav-tab">Scan</a>
       <a href="#samples" class="nav-tab">Samples</a>
       <a href="#method" class="nav-tab">Method</a>
+      <a href="#a2a" class="nav-tab">Agent-to-Agent</a>
     </nav>
     <div class="nav__actions">
       <button class="btn btn-secondary btn-sm key-btn" id="key-btn" type="button" data-key><span class="key-dot" id="key-dot"></span><span id="key-label">AI key</span></button>
@@ -45,20 +50,20 @@
       <div class="hero__copy">
         <span class="status-pill"><span class="pulse-dot"></span>Open Agentic Web Challenge · 2026</span>
         <h1 class="hero__title">Don't put a chatbot <em class="accent">everywhere.</em></h1>
-        <p class="hero__intro">Paste a URL. MythAgentic reads every page and every task, then shows where an AI agent pays off, what kind, and where none should go. It builds only those, in the official agentic-web format.</p>
+        <p class="hero__intro">Paste a URL. MythAgentic measures every page with code, decides where AI pays off (and where plain HTML wins), and builds only those spots in the official agentic-web format.</p>
         <form id="scan-form" class="scan" autocomplete="off">
           <label class="visually-hidden" for="url">Website URL</label>
           <svg class="scan__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
           <input id="url" name="url" type="url" placeholder="https://your-business.com" required>
           <button type="submit" class="btn btn-primary">Scan site</button>
         </form>
-        <label class="permission"><input type="checkbox" id="permission"> <span>I own this site or may scan it. The scanner respects robots.txt, never logs in and never sends a form.</span></label>
+        <label class="permission"><input type="checkbox" id="permission"> <span>I own this site or may scan it. Respects robots.txt; read-only.</span></label>
         <p id="scan-error" class="error" role="alert" hidden></p>
         <ul class="hero__stats">
           <li><strong>5</strong><span>Score parts</span></li>
-          <li><strong>10</strong><span>Written rules</span></li>
+          <li><strong>10</strong><span>Rules</span></li>
           <li><strong>4</strong><span>Safety vetoes</span></li>
-          <li><strong>0</strong><span>Numbers from AI</span></li>
+          <li><strong>0</strong><span>AI numbers</span></li>
         </ul>
       </div>
 
@@ -101,9 +106,17 @@
       <div class="section-header section-header--split">
         <div>
           <span class="section-tag">01 — Samples</span>
-          <h2>Eight made-up businesses. <em class="accent">One needs no AI.</em></h2>
+          <h2>Five interactive workspaces. <em class="accent">Eight classic sites.</em></h2>
         </div>
-        <p class="section-subtitle">Four customer websites, a social video app with content moderation, and three staff handbooks where new employees learn the job: a coffee shop, a logistics warehouse and a call center. Scan one to see the placement map, then build its agent pack.</p>
+        <div class="sample-head-right">
+          <p class="section-subtitle">Tap any workspace to scan it — or click Try live to test AI on the page.</p>
+          <div class="seg" id="sample-cats" role="tablist" aria-label="Sample categories">
+            <button type="button" data-cat="workspace" aria-pressed="true">Interactive workspaces (5)</button>
+            <button type="button" data-cat="all" aria-pressed="false">All (13)</button>
+            <button type="button" data-cat="customer" aria-pressed="false">Customer sites</button>
+            <button type="button" data-cat="staff" aria-pressed="false">Staff handbooks</button>
+          </div>
+        </div>
       </div>
       <div id="sample-grid" class="samples"></div>
     </section>
@@ -147,6 +160,36 @@
         </div>
       </div>
     </section>
+
+    <section class="section" id="a2a">
+      <div class="section-header section-header--split">
+        <div>
+          <span class="section-tag">03 — Open Agentic Web</span>
+          <h2>Agents calling agents. <em class="accent">No chat window.</em></h2>
+        </div>
+        <p class="section-subtitle">Other websites can discover our manifest and call <code>website_score_page</code> directly over the action bridge.</p>
+      </div>
+      <div class="a2a-split">
+        <div class="a2a-rail">
+          <div class="a2a-scenarios" role="group" aria-label="Live agent-to-agent scenarios">
+            <button type="button" class="a2a-tab" data-a2a="social"><b>Clipwave Video Shield</b><span>Frame-by-frame Kids-Safe filter · V4 &amp; V3 vetoes</span></button>
+            <button type="button" class="a2a-tab" data-a2a="fintech"><b>LedgerGuard Radar</b><span>Invoice overcharge &amp; scam check · V3 vault veto</span></button>
+            <button type="button" class="a2a-tab" data-a2a="legal"><b>ClauseLens Redline</b><span>Contract disagreement resolver · V3 vault veto</span></button>
+            <button type="button" class="a2a-tab" data-a2a="logistics"><b>Wayfinder Dispatch</b><span>Auto-scanner freight exceptions · V3 vault veto</span></button>
+            <button type="button" class="a2a-tab" data-a2a="devops"><b>ServerAlert</b><span>Outage map &amp; 1-click rollback · V3 vault veto</span></button>
+            <button type="button" class="a2a-tab" data-a2a="clear"><b>Sunrise Bakery</b><span>0 agents — plain HTML wins</span></button>
+          </div>
+          <div class="a2a-links">
+            <a href="/.well-known/nsdeploy.json" target="_blank" rel="noopener">nsdeploy.json ↗</a>
+            <a href="/agent-manifest.json" target="_blank" rel="noopener">agent-manifest.json ↗</a>
+            <a href="/bridge/bridge-actions.js" target="_blank" rel="noopener">bridge-actions.js ↗</a>
+          </div>
+        </div>
+        <div class="a2a-trace" id="a2a-trace" aria-live="polite">
+          <p class="hint">Select a site to inspect a live manifest discovery + <code>website_score_page</code> handshake.</p>
+        </div>
+      </div>
+    </section>
   </section>
 
   <section id="results" hidden></section>
@@ -165,5 +208,20 @@
     <span>Open source, MIT. The sample businesses are <em>made up</em>.</span>
   </div>
 </footer>
+
+<section id="assistant" class="assistant" data-site-name="MythAgentic" aria-labelledby="assistant-heading">
+  <h2 id="assistant-heading">Ask MythAgentic</h2>
+  <p>Two-agent Neuro SAN advisor (<code>placement_advisor</code> + <code>risk_officer</code>) using deterministic scoring tools.</p>
+  <p class="assistant-note">Your messages go to the AI provider you chose in AI key settings. Scoring numbers always come from code.</p>
+  <p id="assistant-status" role="status">Connecting the MythAgentic advisor… You can still use the page directly.</p>
+  <div id="agent-app">
+    <div data-ns-slot="header"></div>
+    <div class="assistant-panels">
+      <div data-ns-slot="chat"></div>
+      <div data-ns-slot="agents"></div>
+    </div>
+    <div data-ns-slot="settings"></div>
+  </div>
+</section>
 </body>
 </html>

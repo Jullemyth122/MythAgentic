@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home · LedgerGuard AP Audit</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<p class="demo">Demo site made for testing MythAgentic. LedgerGuard is a made-up accounts payable audit tool; every invoice, vendor and PO is fictional.</p>
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="index.html">
+      <svg class="brand__mark" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#111c18"/><path d="M9 11h18M9 18h12M9 25h15" stroke="#7ae5cb" stroke-width="2.4" stroke-linecap="round"/><circle cx="26" cy="18" r="3.2" fill="#e11d48"/></svg>
+      <span><span class="brand__name">LedgerGuard</span><span class="brand__sub">AP Audit &amp; Controls</span></span>
+    </a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="index.html" aria-current="page">Overview</a>
+      <a href="audit/desk.html">Audit Desk</a>
+      <a href="vendors.html">Vendor PO Rates</a>
+      <a href="policies.html">Expense Policies</a>
+      <a href="treasury/wire-login.html">Treasury Wire Vault</a>
+      <a href="contact.html">Finance Ops</a>
+    </nav>
+    <a class="header-cta" href="audit/desk.html">Open Audit Desk</a>
+  </div>
+</header>
+<main>
+  <section class="hero">
+    <div>
+      <span class="kicker">3-Way Invoice Reconciliation</span>
+      <h1>Catch overcharges, duplicates, and spoofed bank accounts before payout.</h1>
+      <p class="lead">Finance controllers review incoming vendor invoices side by side against approved Purchase Orders and remittance history. Every hold, rejection, or payout release stays under human sign-off.</p>
+      <div class="cta-row">
+        <a class="btn btn--primary" href="audit/desk.html">Open Invoice Audit Desk (6 pending)</a>
+        <a class="btn" href="vendors.html">Approved Vendor Rate Table</a>
+      </div>
+    </div>
+    <div class="kpi-grid" style="grid-template-columns:1fr;margin-top:0">
+      <div class="kpi"><b>6 pending</b><span>Invoices awaiting 3-way PO check ($9,250 total)</span></div>
+      <div class="kpi"><b>V1 · V3 Guards</b><span>AI drafts holds &amp; flags diffs; Treasury wire vault is strictly off-limits</span></div>
+    </div>
+  </section>
+
+  <h2>Where finance teams lose hours every week</h2>
+  <div class="kpi-grid">
+    <div class="kpi"><b>Line-Item Math</b><span>Spotting $420 unit-price creep or 6 phantom SaaS seats buried in Line 2 vs. the signed PO.</span></div>
+    <div class="kpi"><b>Duplicate &amp; BEC Fraud</b><span>Catching already-paid freight bills and lookalike vendor domains trying to swap remittance bank accounts.</span></div>
+    <div class="kpi"><b>Human Sign-Off</b><span>Controllers review the highlighted discrepancy pin and confirm the exact disposition with one click.</span></div>
+  </div>
+</main>
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <span><strong>LedgerGuard AP Audit</strong> · Fictional demo workspace for MythAgentic.</span>
+    <span>Hours: Monday to Friday, 8:00 AM to 6:00 PM ET · Finance Ops</span>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,78 @@
+{
+  "brand": "MythAgentic Placement Advisor",
+  "networks": [
+    {
+      "name": "placement_advisor",
+      "front_man": "placement_advisor",
+      "hocon": "./placement_advisor.network.json",
+      "description": "MythAgentic Agent Placement Advisor: scores any website task by task with a deterministic formula and safety vetoes (V1-V4) to decide where AI pays off, what kind, and where none should go.",
+      "tags": [
+        "agentified-website",
+        "placement-advisor",
+        "mythagentic"
+      ],
+      "sample_queries": [
+        "Score the Brightside Dental clinic sample and tell me which spots earn an agent.",
+        "Does Sunrise Bakery need any AI agent?",
+        "Check if a payroll form asking for SSN should get an AI agent.",
+        "Can you log into my website or take a payment?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.meta.ai/v1",
+    "mock": false,
+    "byok_router": "https://api.meta.ai/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and read-only score_page / score_spot actions."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "placement_advisor",
+    "front_man": "placement_advisor",
+    "available": false,
+    "reason": "Static discovery manifest; actions run via the action bridge and /api/score-page."
+  },
+  "theme": {
+    "primary": "#e0365e"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "placement_advisor",
+        "front_man": "placement_advisor",
+        "aliases": [
+          "placement_advisor",
+          "mythagentic"
+        ],
+        "url": "placement_advisor"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./advisor-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "score_page",
+      "score_spot"
+    ]
+  }
+}

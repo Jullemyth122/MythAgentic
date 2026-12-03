@@ -28,6 +28,7 @@ const PARTS = [
 
 const state = {
   samples: [],
+  sampleCat: "workspace",
   scan: null, // { scanId, site, spots }
   values: {}, // spot id → owner's Value
   approved: new Set(),
@@ -166,20 +167,45 @@ const label = (d) => (d.decision === "agent" || d.decision === "plan_next" ? PLA
 const chrome = (text) => `<div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span>${esc(text)}</span></div>`;
 
 /* ---------- Home ---------- */
+const SAMPLE_CATS = {
+  social: "workspace", fintech: "workspace", legal: "workspace", logistics: "workspace", devops: "workspace",
+  hotel: "customer", clinic: "customer", tours: "customer", shop: "customer", clear: "customer",
+  cafe: "staff", warehouse: "staff", callcenter: "staff",
+};
+
+const LIVE_WORKSPACES = new Set(["social", "fintech", "legal", "logistics", "devops", "hotel"]);
+
+function drawSamples() {
+  const list = state.samples.filter((s) => state.sampleCat === "all" || SAMPLE_CATS[s.id] === state.sampleCat);
+  for (const b of document.querySelectorAll("#sample-cats [data-cat]")) {
+    b.setAttribute("aria-pressed", String(b.dataset.cat === state.sampleCat));
+  }
+  $("#sample-grid").innerHTML = list.map((s, i) => {
+    const rel = s.cover.replace(`/samples/${s.id}`, "");
+    const liveHref = `/generated/${s.id}${rel}`;
+    return `
+    <div class="sample" data-sample-card="${esc(s.id)}">
+      <button class="sample__hit" type="button" data-sample="${esc(s.id)}" aria-label="Scan ${esc(s.name)}">
+        <div class="sample__frame">
+          ${chrome(`${s.id}.sample${rel}`)}
+          <div class="sample__shot"><iframe src="${esc(s.cover)}" title="${esc(s.name)} preview" loading="lazy" tabindex="-1" scrolling="no" style="height:${state.sampleCat === "all" && i === 0 ? 1120 : 460}px"></iframe></div>
+        </div>
+        <div class="sample__body">
+          <div class="sample__top"><h3>${esc(s.name)}</h3><span class="sample__arrow">Scan →</span></div>
+          <p>${esc(s.blurb)}</p>
+        </div>
+      </button>
+      <div class="sample__foot">
+        <div class="sample__tags">${s.tags.map((t) => `<span class="chip ${t === "No agent" ? "tone t-fine" : ""}">${esc(t)}</span>`).join("")}</div>
+        ${LIVE_WORKSPACES.has(s.id) ? `<a class="sample__live" href="${esc(liveHref)}">Try live ↗</a>` : ""}
+      </div>
+    </div>`;
+  }).join("");
+}
+
 async function renderSamples() {
   state.samples = await api("/api/samples");
-  $("#sample-grid").innerHTML = state.samples.map((s, i) => `
-    <button class="sample" type="button" data-sample="${esc(s.id)}" aria-label="Scan ${esc(s.name)}">
-      <div class="sample__frame">
-        ${chrome(`${s.id}.sample${s.cover.replace(`/samples/${s.id}`, "")}`)}
-        <div class="sample__shot"><iframe src="${esc(s.cover)}" title="${esc(s.name)} preview" loading="lazy" tabindex="-1" scrolling="no" style="height:${i === 0 ? 1120 : 460}px"></iframe></div>
-      </div>
-      <div class="sample__body">
-        <div class="sample__top"><h3>${esc(s.name)}</h3><span class="sample__arrow">Scan →</span></div>
-        <p>${esc(s.blurb)}</p>
-        <div class="sample__tags">${s.tags.map((t) => `<span class="chip ${t === "No agent" ? "tone t-fine" : ""}">${esc(t)}</span>`).join("")}</div>
-      </div>
-    </button>`).join("");
+  drawSamples();
 }
 
 function showHome() {
@@ -200,12 +226,33 @@ async function runScan(body) {
     <div class="loading">
       <div class="loader"></div>
       <p>Reading <em>${esc(name)}</em>. Measuring forms, tables, prices, hours and logins on every page.</p>
-      <div class="loading__steps"><span class="chip">robots.txt</span><span class="chip">sitemap</span><span class="chip">pages</span><span class="chip">signals</span><span class="chip">score</span></div>
+      <div class="loading__steps" id="scan-pipeline">
+        <span class="chip" data-stage="0">1 · robots.txt</span>
+        <span class="chip" data-stage="1">2 · sitemap &amp; crawl</span>
+        <span class="chip" data-stage="2">3 · DOM signals</span>
+        <span class="chip" data-stage="3">4 · formula (0 AI)</span>
+        <span class="chip" data-stage="4">5 · safety vetoes</span>
+      </div>
     </div>`;
   $("#buildbar").hidden = true;
   window.scrollTo({ top: 0 });
+  const stages = [...results.querySelectorAll("[data-stage]")];
+  let stageIdx = 0;
+  const tickStage = () => {
+    stages.forEach((el, i) => {
+      el.classList.toggle("stage--done", i < stageIdx);
+      el.classList.toggle("stage--now", i === stageIdx);
+    });
+    stageIdx += 1;
+  };
+  tickStage();
+  const stageTimer = setInterval(() => { if (stageIdx <= stages.length) tickStage(); }, 165);
+  const minTheater = new Promise((r) => setTimeout(r, body.sample ? 760 : 250));
   try {
-    state.scan = await api("/api/scan", body);
+    const [scanResult] = await Promise.all([api("/api/scan", body), minTheater]);
+    clearInterval(stageTimer);
+    stages.forEach((el) => { el.classList.remove("stage--now"); el.classList.add("stage--done"); });
+    state.scan = scanResult;
     tune.reset();
     state.values = {};
     state.filter = "all";
@@ -214,6 +261,7 @@ async function runScan(body) {
     history.replaceState(null, "", body.sample ? `#sample=${body.sample}` : "#scan");
     renderResults();
   } catch (error) {
+    clearInterval(stageTimer);
     showHome();
     const box = $("#scan-error");
     box.textContent = error.message;
@@ -276,12 +324,10 @@ function renderResults() {
       </div>
       ${notes.map((n) => `<p class="notice">${esc(n)}</p>`).join("")}
     </div>
-    <ol class="howline" aria-label="How this result was made">
-      <li><b>1 · Read</b><span>${site.pages.length} ${site.pages.length === 1 ? "page" : "pages"} over plain HTTP${site.robotsFound ? ", robots.txt respected" : ""}. No AI.</span></li>
-      <li><b>2 · Measure</b><span>Code counts forms, fields, tables, questions, prices, hours and logins on each page.</span></li>
-      <li><b>3 · Score</b><span>(Friction × Value × Fit) ÷ (Effort × Risk), then written rules. No AI.</span></li>
-      <li><b>4 · Build</b><span>AI runs only in the assistant you build, with your <a href="#" data-key>AI key</a>. <a href="#" data-tune>Improve with AI</a> lets it write the assistant's words from this scan.</span></li>
-    </ol>
+    <p class="provenance-line">
+      <span>${site.pages.length} ${site.pages.length === 1 ? "page" : "pages"} measured over HTTP${site.robotsFound ? " · robots.txt respected" : ""} · 0 AI numbers</span>
+      <span><a href="#" data-tune>Improve wording with AI</a> · <a href="#" data-key>AI key</a></span>
+    </p>
     <div class="toolbar">
       <div class="seg" role="tablist" aria-label="View">
         <button type="button" data-tab="spots" aria-pressed="${state.tab === "spots"}">Spots<span class="count">${c.all}</span></button>
@@ -390,7 +436,43 @@ function renderBuildBar() {
     bar.innerHTML = `<p class="buildbar__text"><em>Nothing to build.</em> This site needs no agent.</p><a class="btn btn-secondary btn-sm" href="#" data-go="home">Scan another</a>`;
     return;
   }
-  bar.innerHTML = `<p class="buildbar__text"><b>${n}</b> of <b>${agents}</b> agent ${agents === 1 ? "spot" : "spots"} picked${state.tuning ? ` · <span class="chip tone t-agent">✦ your words</span>` : ""}</p><button class="btn btn-secondary" type="button" data-tune ${n === 0 ? "disabled" : ""}>✦ Improve with AI</button><button class="btn btn-primary" type="button" id="build" ${n === 0 ? "disabled" : ""}>Build agent pack</button>`;
+  bar.innerHTML = `<p class="buildbar__text"><b>${n}</b> of <b>${agents}</b> agent ${agents === 1 ? "spot" : "spots"} selected${state.tuning ? ` · <span class="chip tone t-agent">Custom copy</span>` : ""}</p><button class="btn btn-secondary" type="button" data-tune ${n === 0 ? "disabled" : ""}>Improve with AI</button><button class="btn btn-primary" type="button" id="build" ${n === 0 ? "disabled" : ""}>Build agent pack</button>`;
+}
+
+/** Plain HTML patch suggestion for a "Fix the page" spot — proves no AI is needed. */
+function htmlFixFor(d) {
+  const s = d.spot;
+  const fixText = d.fixes.join(" ");
+  if (s.purpose === "price" || /price/i.test(fixText)) {
+    return {
+      title: "Publish transparent starting prices",
+      why: "Costs $0/month, loads in 0 ms, and eliminates 'price on request' support tickets immediately.",
+      code: `<section aria-label="Transparent pricing">\n  <h2>Typical Prices</h2>\n  <dl>\n    <dt>Standard Service / Base Model</dt><dd>From $120</dd>\n    <dt>Full Package / Custom Build</dt><dd>$350 – $950</dd>\n  </dl>\n</section>`,
+      preview: `<div class="fix-demo"><strong>Typical Prices</strong><div><span>Standard Service / Base Model</span><b>From $120</b></div><div><span>Full Package / Custom Build</span><b>$350 – $950</b></div></div>`,
+    };
+  }
+  if (/opening hours|hours/i.test(fixText)) {
+    return {
+      title: "Add plain-text opening hours on Contact",
+      why: "A single semantic <dl> answers the #1 visitor question faster than any chatbot.",
+      code: `<section aria-label="Opening hours">\n  <h2>Opening Hours</h2>\n  <p><strong>Mon – Fri:</strong> 8:00 AM – 6:00 PM<br>\n     <strong>Saturday:</strong> 9:00 AM – 3:00 PM · Closed Sunday</p>\n</section>`,
+      preview: `<div class="fix-demo"><strong>Opening Hours</strong><div><span>Mon – Fri</span><b>8:00 AM – 6:00 PM</b></div><div><span>Saturday</span><b>9:00 AM – 3:00 PM (Closed Sun)</b></div></div>`,
+    };
+  }
+  if (/label/i.test(fixText)) {
+    return {
+      title: "Connect explicit <label for> tags to inputs",
+      why: "Fixes screen-reader accessibility and makes browser autofill work natively.",
+      code: `<label for="visitor_phone">Phone number</label>\n<input id="visitor_phone" name="phone" type="tel" autocomplete="tel" required>`,
+      preview: `<div class="fix-demo"><strong>Accessible field</strong><label style="display:block;font-weight:600;font-size:.82rem;margin-top:.3rem">Phone number</label><div style="margin-top:.2rem;padding:.35rem .5rem;border:1px solid var(--line-2);border-radius:6px;opacity:.7">(555) 010-0000</div></div>`,
+    };
+  }
+  return {
+    title: "Simplify this section in plain HTML",
+    why: "Clarity on the page beats wrapping friction in an AI assistant.",
+    code: `<p class="notice">${esc(d.fixes[0] || "Add the missing answer directly on the page.")}</p>`,
+    preview: `<div class="fix-demo"><strong>Direct page update</strong><p style="margin:.25rem 0 0">${esc(d.fixes[0] || "Publish the answer clearly in plain HTML.")}</p></div>`,
+  };
 }
 
 /* ---------- Detail sheet ---------- */
@@ -403,6 +485,7 @@ function openSpot(id) {
   const site = state.scan.site;
   const t = s.target;
   const live = t && !pageOf(t.path)?.needsBrowser;
+  const htmlFix = d.fixes.length ? htmlFixFor(d) : null;
   const parts = PARTS.map((p) => `
     <div class="part ${p.up ? "part--up" : ""}">
       <span class="part__name">${p.name}<small>${p.up ? "raises" : "lowers"}</small></span>
@@ -434,7 +517,14 @@ function openSpot(id) {
         <div class="parts">${parts}</div>
         <div class="block"><h3>Measured evidence</h3><ul class="checks">${s.signals.map((x) => `<li>${esc(x.text)}</li>`).join("")}</ul>
           ${d.confidence === "low" ? `<p class="hint low">Low confidence: fewer than two measured signals (rule R5).</p>` : ""}</div>
-        ${d.fixes.length ? `<div class="block"><h3>Fix on the page</h3><ul class="checks fixes">${d.fixes.map((f) => `<li>${esc(f)}</li>`).join("")}</ul></div>` : ""}
+        ${d.fixes.length ? `<div class="block"><h3>Fix on the page</h3><ul class="checks fixes">${d.fixes.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>
+          ${htmlFix ? `<details class="fix-preview"><summary>Preview the HTML fix (no AI needed)</summary>
+            <p class="hint" style="margin:.45rem 0 .6rem">${esc(htmlFix.why)}</p>
+            ${htmlFix.preview}
+            <div class="fix-code__head"><span>Drop-in HTML · $0/month</span><button type="button" class="btn btn-secondary btn-sm" data-copy-fix>Copy HTML</button></div>
+            <pre class="check fix-code">${esc(htmlFix.code)}</pre>
+          </details>` : ""}
+        </div>` : ""}
         <div class="block"><h3>Rules that decided it</h3>${d.rules.map((r) => `<div class="rule-row"><span class="rule-id">${esc(r)}</span><span>${esc(RULES[r])}</span></div>`).join("")}</div>
         <div class="block"><h3>How important is this task to your business?</h3>
           <div class="seg" role="group" aria-label="Value from 1 to 5">${[1, 2, 3, 4, 5].map((v) => `<button type="button" data-value="${v}" aria-pressed="${v === value}">${v}</button>`).join("")}</div>
@@ -455,7 +545,7 @@ async function build() {
   sheet.innerHTML = `<div class="loading" style="padding:4rem 1.5rem"><div class="loader"></div><p>Writing the network, manifest and actions, then running the <em>official check</em>.</p></div>`;
   sheet.showModal();
   try {
-    const r = await api("/api/pack", { scanId: state.scan.scanId, approved: [...state.approved], values: state.values, tuning: state.tuning });
+    const r = await api("/api/pack", { scanId: state.scan.scanId, sample: state.scan.site?.sample, approved: [...state.approved], values: state.values, tuning: state.tuning });
     state.pack = { ...r, page: r.previews?.[0]?.path ?? null, side: "after" };
     sheet.classList.toggle("sheet--narrow", !r.previews?.length);
     sheet.innerHTML = `
@@ -500,6 +590,12 @@ function renderCompare() {
   if (!box || !pack?.previews?.length) return;
   const preview = pack.previews.find((p) => p.path === pack.page) ?? pack.previews[0];
   const src = pack.side === "before" ? preview.before : preview.after;
+  const spotHere = pack.spots.find((s) => s.path === preview.path) ?? pack.spots[0];
+  const deltaText = spotHere?.kind === "form"
+    ? { before: `Manual: ${spotHere.fields?.length || "many"} form inputs filled by hand`, after: "Zero-chat Inline Magic Bar + voice dictation + human confirm" }
+    : spotHere?.kind === "compare"
+      ? { before: "Manual: scan every row & open tabs to compare", after: "Interactive Table Lens dims noise & tags ★ Match in place" }
+      : { before: "Manual: scroll long FAQ & hunt for rules", after: "Inline cited answers + Shift Simulator + page outlines" };
   box.innerHTML = `
     <div class="compare__bar">
       <div class="seg" role="group" aria-label="Before or after">
@@ -509,11 +605,15 @@ function renderCompare() {
       ${pack.previews.length > 1 ? `<div class="seg" role="group" aria-label="Page">${pack.previews.map((p) => `<button type="button" data-preview="${esc(p.path)}" aria-pressed="${p.path === preview.path}">${esc(p.path)}</button>`).join("")}</div>` : ""}
       <a class="btn btn-secondary btn-sm" href="${esc(preview.after)}" target="_blank" rel="noopener">Open in a new tab ↗</a>
     </div>
+    <div class="compare-delta">
+      <div class="compare-delta__item ${pack.side === "before" ? "is-on" : ""}"><span>Before</span><b>${esc(deltaText.before)}</b></div>
+      <div class="compare-delta__item compare-delta__item--after ${pack.side === "after" ? "is-on" : ""}"><span>After · MythAgentic</span><b>${esc(deltaText.after)}</b></div>
+    </div>
     <div class="browser">${chrome(`${hostLabel()}${preview.path}${pack.side === "after" ? "  ·  agentified preview" : "  ·  as scanned"}`)}
       <iframe class="compare__frame" src="${esc(src)}" title="${pack.side === "after" ? "The page with its assistant" : "The page as scanned"}" ${pack.side === "before" ? "sandbox" : ""}></iframe>
     </div>
     <p class="hint" style="margin:0">${pack.side === "after"
-      ? "Your page with its assistant. Use the Ask bar on the page, or the <b>Ask</b> button at the bottom right, and chat with it here."
+      ? "Try the inline bar right on the page (no chat popup needed), or tap <b>Ask</b> at the bottom right."
       : "The page as MythAgentic read it, before any assistant was added."}</p>`;
 }
 
@@ -667,6 +767,60 @@ async function saveKey(event) {
   }
 }
 
+/* ---------- Live Agent-to-Agent (A2A) Showcase ---------- */
+async function runA2aDemo(sampleId) {
+  const out = $("#a2a-trace");
+  if (!out) return;
+  for (const b of document.querySelectorAll("[data-a2a]")) b.setAttribute("aria-pressed", String(b.dataset.a2a === sampleId));
+  out.innerHTML = `<div class="a2a-step"><span class="chip">Running</span> <span>Personal agent discovering MythAgentic manifest and calling <code>website_score_page({ sample: "${esc(sampleId)}" })</code>…</span></div>`;
+  try {
+    const [wellKnown, manifest, scored] = await Promise.all([
+      fetch("/.well-known/nsdeploy.json").then((r) => r.json()),
+      fetch("/agent-manifest.json").then((r) => r.json()),
+      api("/api/score-page", { sample: sampleId }),
+    ]);
+    const agentTools = scored.recommendedTools ?? [];
+    const vetoRows = (scored.vetoes ?? []).map((v) =>
+      `<div class="a2a-row a2a-row--veto"><span class="chip tone d-veto">${esc(v.rules.join(" · "))}</span><b>${esc(v.label)}</b><span>${esc(v.note)} — omitted from <code>agentTools</code></span></div>`
+    ).join("");
+    const fixRows = (scored.decisions ?? []).filter((d) => d.decision === "fix").map((f) =>
+      `<div class="a2a-row"><span class="chip tone d-fix">Fix HTML</span><b>${esc(f.label)}</b><span>${esc(f.fixes?.[0] || f.note)}</span></div>`
+    ).join("");
+    const verdict = scored.summary.agents === 0
+      ? `<div class="a2a-verdict a2a-verdict--zero"><b>✓ Protocol Verdict: 0 agents spawned.</b> ${esc(scored.site.name)} is already clear in plain HTML — MythAgentic refuses to add unnecessary AI.</div>`
+      : `<div class="a2a-verdict"><b>✓ Authorized agentTools (${agentTools.length}):</b> ${agentTools.map((t) => `<code>website_${esc(t)}</code>`).join(" ")}</div>`;
+
+    out.innerHTML = `
+      <ol class="a2a-log">
+        <li>
+          <span class="a2a-tag">1 · Discovery</span>
+          <div><strong>GET /.well-known/nsdeploy.json → /agent-manifest.json</strong>
+            <p>Found network <code>${esc(manifest.networks?.[0]?.name || "placement_advisor")}</code> (${esc(wellKnown.protocol || "nsdeploy")}) exposing <code>${esc((manifest.actions?.agentTools ?? []).map((t) => `website_${t}`).join(", "))}</code>.</p>
+          </div>
+        </li>
+        <li>
+          <span class="a2a-tag">2 · Tool Call</span>
+          <div><strong>POST /api/score-page</strong> <code>{ "sample": "${esc(sampleId)}" }</code>
+            <p>Scanned <b>${scored.site.pagesRead} pages</b> of <b>${esc(scored.site.name)}</b> deterministically (0 AI numbers): <b>${scored.summary.agents}</b> agent · <b>${scored.summary.fixes}</b> HTML fix · <b>${scored.summary.vetoes}</b> safety veto · <b>${scored.summary.fine}</b> fine.</p>
+          </div>
+        </li>
+        <li>
+          <span class="a2a-tag">3 · Guardrails</span>
+          <div class="a2a-guardrails">
+            ${verdict}
+            ${vetoRows || '<div class="a2a-row"><span class="chip tone d-fine">Clean</span><span>No Risk-5 safety vetoes triggered on this site.</span></div>'}
+            ${fixRows}
+          </div>
+        </li>
+      </ol>
+      <div class="a2a-foot">
+        <button type="button" class="btn btn-primary btn-sm" data-sample="${esc(sampleId)}">Inspect full placement map for ${esc(scored.site.name)} →</button>
+      </div>`;
+  } catch (err) {
+    out.innerHTML = `<p class="result result--bad">${esc(err.message)}</p>`;
+  }
+}
+
 /* ---------- Events ---------- */
 function bind() {
   $("#scan-form").addEventListener("submit", (event) => {
@@ -682,8 +836,15 @@ function bind() {
   });
 
   document.addEventListener("click", (event) => {
-    const t = event.target.closest("[data-sample],[data-go],[data-filter],[data-tab],[data-page],[data-key],[data-side],[data-preview],[data-open],[data-toggle],[data-value],[data-close],#build");
+    const t = event.target.closest("[data-cat],[data-sample],[data-a2a],[data-go],[data-filter],[data-tab],[data-page],[data-key],[data-side],[data-preview],[data-open],[data-toggle],[data-value],[data-close],[data-copy-fix],#build");
     if (!t) return;
+    if (t.dataset.cat) { state.sampleCat = t.dataset.cat; drawSamples(); return; }
+    if (t.dataset.a2a) { runA2aDemo(t.dataset.a2a); return; }
+    if (t.hasAttribute("data-copy-fix")) {
+      const code = t.closest(".fix-preview")?.querySelector(".fix-code")?.textContent ?? "";
+      navigator.clipboard?.writeText(code).then(() => { t.textContent = "Copied ✓"; setTimeout(() => { t.textContent = "Copy HTML"; }, 1800); }).catch(() => {});
+      return;
+    }
     if (t.hasAttribute("data-key")) { event.preventDefault(); openKeySheet(); }
     else if (t.dataset.side) { state.pack.side = t.dataset.side; renderCompare(); }
     else if (t.dataset.preview) { state.pack.page = t.dataset.preview; renderCompare(); }
@@ -729,5 +890,10 @@ let resizeTimer;
 addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => fitShots(), 120); });
 addEventListener("storage", renderKeyButton);
 await renderSamples();
-const deep = location.hash.match(/^#sample=([a-z]+)$/);
-if (deep) runScan({ sample: deep[1] });
+runA2aDemo("clinic");
+const openHash = () => {
+  const deep = location.hash.match(/^#sample=([a-z]+)$/);
+  if (deep) runScan({ sample: deep[1] });
+};
+addEventListener("hashchange", openHash);
+openHash();

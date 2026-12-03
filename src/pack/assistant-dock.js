@@ -91,6 +91,108 @@ export class AssistantDock {
     if (send && button && !button.disabled) button.click();
   }
 
+  /**
+   * Run a prompt through the official runtime WITHOUT opening the side-panel chat drawer.
+   * Powers the zero-chat inline surfaces (Form Magic Bar, Table Lens, Inline Answers, Clipwave Triage).
+   * @param {string} text
+   * @param {{onStart?:()=>void, onDone?:(reply:string)=>void, onNeedKey?:()=>void}} [hooks]
+   */
+  static async runQuietly(text, hooks = {}) {
+    const input = await chatInput(8000);
+    const button = document.querySelector("#ns-send");
+    const msgs = section?.querySelector("#ns-msgs");
+    if (!input || !button || !msgs) {
+      hooks.onNeedKey?.();
+      AssistantDock.open(false);
+      return;
+    }
+    if (button.disabled) {
+      hooks.onNeedKey?.();
+      return;
+    }
+    hooks.onStart?.();
+    const beforeCount = msgs.querySelectorAll(".ns-msg.bot:not(.ns-turn-status)").length;
+    input.value = text;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    button.click();
+    // Wait until the runtime finishes the turn and appends a bot reply.
+    const started = Date.now();
+    const poll = () => {
+      const active = !!section.querySelector('.ns-inputbar[data-turn-active="true"]');
+      const bots = [...msgs.querySelectorAll(".ns-msg.bot:not(.ns-turn-status)")];
+      const hasNew = bots.length > beforeCount;
+      if (!active && hasNew) {
+        const last = bots.at(-1);
+        const reply = AssistantDock.spaced(last).replace(/\s+/g, " ").trim();
+        hooks.onDone?.(reply);
+        return;
+      }
+      if (Date.now() - started > 90000) {
+        hooks.onDone?.("Still thinking — open the assistant panel to see the full response.");
+        return;
+      }
+      setTimeout(poll, 280);
+    };
+    setTimeout(poll, 450);
+  }
+
+  /**
+   * Native browser SpeechRecognition button (Web Speech API, zero dependencies).
+   * Ideal for hands-free workflows (warehouse dock, café bar, quick dictation).
+   * @param {HTMLInputElement} inputEl
+   * @param {(transcript:string)=>void} [onFinal]
+   */
+  static voiceButton(inputEl, onFinal) {
+    const SR = typeof window !== "undefined" && (window.SpeechRecognition || window.webkitSpeechRecognition);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "agent-mic";
+    btn.setAttribute("aria-label", SR ? "Speak your request" : "Voice dictation (Chrome or Edge)");
+    btn.title = SR ? "Speak hands-free" : "Voice dictation works in Chrome and Edge";
+    btn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    if (!SR) {
+      btn.disabled = true;
+      return btn;
+    }
+    let rec = null;
+    let listening = false;
+    const stop = () => {
+      listening = false;
+      btn.classList.remove("is-listening");
+      btn.setAttribute("aria-pressed", "false");
+      try { rec?.stop(); } catch { /* already stopped */ }
+    };
+    btn.addEventListener("click", () => {
+      if (listening) { stop(); return; }
+      rec = new SR();
+      rec.lang = "en-US";
+      rec.interimResults = true;
+      rec.continuous = false;
+      listening = true;
+      btn.classList.add("is-listening");
+      btn.setAttribute("aria-pressed", "true");
+      let finalText = "";
+      rec.onresult = (ev) => {
+        let interim = "";
+        for (let i = ev.resultIndex; i < ev.results.length; i += 1) {
+          const piece = ev.results[i][0]?.transcript ?? "";
+          if (ev.results[i].isFinal) finalText += piece;
+          else interim += piece;
+        }
+        inputEl.value = (finalText + interim).trim();
+        inputEl.dispatchEvent(new Event("input", { bubbles: true }));
+      };
+      rec.onerror = () => stop();
+      rec.onend = () => {
+        const spoken = inputEl.value.trim();
+        stop();
+        if (spoken && onFinal) onFinal(spoken);
+      };
+      try { rec.start(); } catch { stop(); }
+    });
+    return btn;
+  }
+
   /** The launcher, the close button and the panel classes. */
   static build() {
     // No slide on page load: the panel starts closed without animating there.
@@ -159,6 +261,12 @@ export class AssistantDock {
     const chat = section.querySelector(".ns-chat");
     const inputBar = section.querySelector(".ns-inputbar");
     if (!chat || !inputBar) return;
+    const panelInput = inputBar.querySelector("#ns-input");
+    const panelSend = inputBar.querySelector("#ns-send");
+    if (panelInput && !inputBar.querySelector(".agent-mic")) {
+      const mic = AssistantDock.voiceButton(panelInput, () => { if (panelSend && !panelSend.disabled) panelSend.click(); });
+      inputBar.insertBefore(mic, panelSend);
+    }
     const own = (placement.spots ?? []).flatMap((s) => s.ask?.questions ?? []);
     const kinds = new Set((placement.spots ?? []).map((s) => s.kind));
     const fallback = [
@@ -221,7 +329,12 @@ export class AssistantDock {
    * with Back and Next. One step with no title is a single note (used for tables).
    * @param {{title:string, steps:Array<{el:Element, note:string}>}} tour
    */
+  static isWorkspace() {
+    return !!document.querySelector(".workspace-copilot, .stage-copilot, .console__stage, .desk__stage, .wr__stage, .tr__stage, .cl__stage, .sd__stage");
+  }
+
   static startTour(tour) {
+    if (AssistantDock.isWorkspace() && tour.steps.length <= 1) return;
     AssistantDock.clearPage();
     tour.steps.forEach((s, i) => { s.el.classList.add("agent-cited"); s.el.setAttribute("data-agent-n", String(i + 1)); });
     if (tour.steps.length > 1) AssistantDock.badges();
@@ -441,9 +554,8 @@ export class AssistantDock {
         }
       }
       answer.after(box);
-      // A guided tour keeps its steps; a single note (such as on a table) keeps its note,
-      // and the parts the answer named are outlined too.
-      if (onPage.length && (!AssistantDock.tour || AssistantDock.tour.steps.length === 1)) AssistantDock.point(onPage);
+      // A guided tour keeps its steps; interactive workspaces manage their own visual pins/highlights.
+      if (onPage.length && !AssistantDock.isWorkspace() && (!AssistantDock.tour || AssistantDock.tour.steps.length === 1)) AssistantDock.point(onPage);
     };
     new MutationObserver((records) => {
       for (const r of records) {
@@ -542,47 +654,253 @@ export class AssistantDock {
     }
   }
 
-  /** One Ask bar before each marked part of the page. */
+  /** Example one-tap prompts tailored to known form/compare spots so demos shine in one click. */
+  static examplesFor(kind, path, title = "") {
+    if (kind === "form") {
+      if (/queue/i.test(path)) return [];
+      const isHotel = /harborline/i.test(document.title);
+      const byPath = {
+        "/book.html": isHotel
+          ? ["Bay Suite for 3 nights starting next Friday, 2 guests, add breakfast and airport shuttle — Alex Morgan, alex@example.com, (555) 010-4400"]
+          : ["Cleaning at Riverside next Friday 10:00 — Alex Morgan, (555) 010-0000, alex@example.com, Aetna PPO"],
+        "/reserve.html": ["Tour A Lagoons for 2 adults next Saturday, pickup at Harbor Grand Hotel — Alex Morgan"],
+        "/quote.html": ["Harbor 3-seater in olive velvet, oak legs, delivery to Springfield — Alex Morgan"],
+        "/shift-swap.html": ["Swap my opening shift next Monday with Sam Torres for a morning exam"],
+        "/damage-report.html": ["Parcel SL-88412 arrived soaked and leaking on Dock 2 morning shift, photo taken — Sam"],
+        "/leave.html": ["Vacation leave next Wednesday to Friday, 3 working days, Team Orion, lead Casey"],
+        "/report.html": ["Clip CW-1042 shows a home address and phone number at 0:08 on the parcel label"],
+      };
+      return byPath[path] ?? [`Fill in the "${title || "form"}" with my details`];
+    }
+    if (kind === "compare") {
+      const byPath = {
+        "/rooms.html": ["Ocean view with a soaking tub for 2", "Ground-floor step-free room for a dog", "Two bedrooms for a family of 4"],
+        "/catalog.html": ["Seats 4+ and easy to clean", "Compact sofa for a small apartment", "Sleeper sofa for guests"],
+        "/tours.html": ["Best for 2 adults with kids, calm water", "Half-day or sunset option", "Private boat for a group"],
+        "/drinks.html": ["Iced espresso drink with oat milk", "Caffeine-free or tea option", "Sweetest caramel or chocolate drink"],
+        "/codes.html": ["Wet and leaking box on the dock", "Wrong street address on label", "Customer refused delivery"],
+        "/escalation.html": ["Customer asking for a supervisor about a billing dispute", "SIM swap or account takeover", "Area network outage"],
+        "/rules.html": ["Someone posted a home address on screen", "Dangerous stunt challenge", "Fake giveaway asking for card details"],
+      };
+      return byPath[path] ?? ["Best value option", "Fastest or simplest option"];
+    }
+    return [];
+  }
+
+  /** Whether this page is a staff onboarding handbook or guidelines page suitable for a shift drill. */
+  static isTrainingPage() {
+    const text = `${document.title} ${location.pathname} ${document.querySelector("h1")?.textContent ?? ""}`.toLowerCase();
+    return /\b(handbook|safety|food.?safety|call.?handling|guideline|opening|closing|receiving|escalation|moderator|crew)\b/.test(text);
+  }
+
+  /** One context-matched AI surface before each marked part of the page (zero-chat first). */
   static hooks(placement = {}) {
     const asks = Object.fromEntries((placement.spots ?? []).filter((s) => s.ask).map((s) => [s.id, s.ask]));
+    const spotById = Object.fromEntries((placement.spots ?? []).map((s) => [s.id, s]));
     for (const target of document.querySelectorAll("[data-agent-spot]")) {
+      const spotId = target.dataset.agentSpot;
       const kind = target.dataset.agentKind;
-      const own = asks[target.dataset.agentSpot];
+      const spot = spotById[spotId] ?? {};
+      const own = asks[spotId];
+      const path = spot.path || location.pathname;
       const bar = document.createElement("div");
-      bar.className = "agent-hook";
+      bar.className = `agent-hook agent-hook--${kind || "answers"}`;
       bar.setAttribute("role", "group");
       bar.setAttribute("aria-label", `Ask ${AssistantDock.siteName}`);
+
       const head = document.createElement("div");
       head.className = "agent-hook__head";
-      head.innerHTML = '<span class="agent-hook__spark" aria-hidden="true">✦</span><b></b><span class="agent-hook__sub"></span>';
+      head.innerHTML = '<b></b><span class="agent-hook__sub"></span>';
+
+      const status = document.createElement("div");
+      status.className = "agent-inline-status";
+      status.hidden = true;
+      const showStatus = (state, html) => {
+        status.hidden = false;
+        status.dataset.state = state;
+        status.innerHTML = html;
+      };
+
+      const openLink = () => {
+        const a = document.createElement("button");
+        a.type = "button";
+        a.className = "agent-inline-link";
+        a.textContent = "Open panel ↗";
+        a.addEventListener("click", () => AssistantDock.open(false));
+        return a;
+      };
+
+      const makeInlineForm = (placeholder, btnLabel, onSubmit) => {
+        const f = document.createElement("form");
+        f.className = "agent-magic";
+        const inp = document.createElement("input");
+        inp.type = "text";
+        inp.className = "agent-magic__input";
+        inp.placeholder = placeholder;
+        inp.setAttribute("aria-label", placeholder);
+        const mic = AssistantDock.voiceButton(inp, (spoken) => onSubmit(spoken, inp));
+        const go = document.createElement("button");
+        go.type = "submit";
+        go.className = "agent-hook__btn agent-hook__btn--primary";
+        go.textContent = btnLabel;
+        f.append(inp, mic, go);
+        f.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const val = inp.value.trim();
+          if (!val) { inp.focus(); return; }
+          onSubmit(val, inp);
+        });
+        return { form: f, input: inp, submitBtn: go };
+      };
+
       const actions = document.createElement("div");
       actions.className = "agent-hook__actions";
-      const button = (label, onClick, primary = false) => {
+      const chipBtn = (label, onClick, primary = false) => {
         const b = document.createElement("button");
         b.type = "button";
         b.className = primary ? "agent-hook__btn agent-hook__btn--primary" : "agent-hook__btn";
         b.textContent = label;
         b.addEventListener("click", onClick);
         actions.append(b);
+        return b;
       };
+
       if (kind === "form") {
-        head.querySelector("b").textContent = "Let the assistant fill this in";
-        head.querySelector(".agent-hook__sub").textContent = "Say it in one sentence. It fills the form below and asks you before anything is sent.";
-        // Starts the sentence in the chat box; the visitor finishes it with their details.
-        const title = (placement.spots ?? []).find((s) => s.id === target.dataset.agentSpot)?.title;
-        button("Fill it with the assistant", () => AssistantDock.ask(AssistantDock.formStarter(title), false), true);
+        const isQueue = /queue/i.test(path);
+        // Interactive workspaces mount a dedicated stage-level Co-Pilot toolbar above their visual stage,
+        // so skip duplicating a second box inside the narrow right-hand decision panel.
+        if (AssistantDock.isWorkspace()) continue;
+        const isVoiceFriendly = /damage-report|shift-swap/i.test(path);
+        head.querySelector("b").textContent = isQueue
+          ? "Pre-screen clip"
+          : isVoiceFriendly
+            ? "Quick fill (type or speak)"
+            : "Quick fill";
+        head.querySelector(".agent-hook__sub").textContent = isQueue
+          ? "Drafts the ruling below; you confirm."
+          : "Describe it in one sentence — nothing sends until you confirm.";
+
+        const runFormFill = (text) => {
+          const prompt = isQueue
+            ? text
+            : `${AssistantDock.formStarter(spot.title)}${text}. Fill the form fields on the page only — do not submit or send the form yet.`;
+          showStatus("busy", `<span class="agent-spin"></span><span>Filling fields…</span>`);
+          AssistantDock.runQuietly(prompt, {
+            onNeedKey: () => {
+              showStatus("warn", `<span>Add an AI key in the assistant panel to run quick fill.</span>`);
+              status.append(openLink());
+            },
+            onDone: (reply) => {
+              if (status.dataset.state === "busy") {
+                const short = reply.length > 220 ? `${reply.slice(0, 217)}…` : reply;
+                showStatus("ok", `<span>${short.replace(/</g, "&lt;")}</span>`);
+                status.append(openLink());
+              }
+            },
+          });
+        };
+
+        document.addEventListener("agent:filled", (ev) => {
+          if (ev.detail?.spotId && ev.detail.spotId !== spotId) return;
+          const n = ev.detail?.filled?.length ?? 0;
+          const miss = ev.detail?.stillEmpty ?? [];
+          const msg = miss.length
+            ? `Filled <b>${n} ${n === 1 ? "field" : "fields"}</b> · ${miss.length} still needed (${miss.slice(0, 2).join(", ")}${miss.length > 2 ? "…" : ""}).`
+            : `Filled <b>${n} ${n === 1 ? "field" : "fields"}</b> · Review below and submit.`;
+          showStatus("ok", `<span>${msg}</span>`);
+          status.append(openLink());
+        });
+
+        if (isQueue) {
+          chipBtn("Pre-screen selected clip", () => {
+            const activeClip = document.querySelector(".clip.is-selected")?.dataset.clip || "CW-1042";
+            runFormFill(`Review clip ${activeClip} carefully against the community guidelines and rule breaks, then fill the decision form for ${activeClip} (including exact timestamp moment, rule, strike, and note) without applying it yet.`);
+          }, true);
+          bar.append(head, actions, status);
+        } else {
+          const examples = AssistantDock.examplesFor("form", path, spot.title);
+          const { form, input } = makeInlineForm(
+            isVoiceFriendly ? "Speak or type what happened (e.g. Parcel SL-88412 wet on Dock 2)…" : "One sentence with your details…",
+            "Fill form",
+            (val) => runFormFill(val),
+          );
+          if (examples[0]) {
+            chipBtn(`Example: ${examples[0].slice(0, 62)}${examples[0].length > 62 ? "…" : ""}`, () => {
+              input.value = examples[0];
+              runFormFill(examples[0]);
+            });
+          }
+          bar.append(head, form, actions, status);
+        }
       } else if (kind === "compare") {
-        head.querySelector("b").textContent = "Not sure which one?";
-        head.querySelector(".agent-hook__sub").textContent = "Tell the assistant what matters to you. It compares the rows below.";
-        button("Help me choose", () => AssistantDock.ask("Help me choose from this table. Ask me what matters to me.", true), true);
+        head.querySelector("b").textContent = "Filter & match";
+        head.querySelector(".agent-hook__sub").textContent = "Describe what you need — matching rows highlight below.";
+
+        const runLens = (criteria) => {
+          showStatus("busy", `<span class="agent-spin"></span><span>Matching rows…</span>`);
+          const prompt = `Using the table on this page, find the best match(es) for: "${criteria}". Call website_highlight_table with the matching row(s) and a crisp one-line note, then reply in 2 short sentences explaining your top pick.`;
+          AssistantDock.runQuietly(prompt, {
+            onNeedKey: () => {
+              showStatus("warn", `<span>Add an AI key in the assistant panel to filter with AI.</span>`);
+              status.append(openLink());
+            },
+            onDone: (reply) => {
+              // The inline verdict bar above the table already shows the match explanation,
+              // so remove any single-step floating coach card that could cover row names.
+              if (AssistantDock.tour?.steps?.length === 1) document.querySelector(".agent-coach")?.remove();
+              const short = reply.length > 260 ? `${reply.slice(0, 257)}…` : reply;
+              showStatus("ok", `<span><b>Top match:</b> ${short.replace(/</g, "&lt;")}</span>`);
+              const clear = document.createElement("button");
+              clear.type = "button";
+              clear.className = "agent-inline-link";
+              clear.textContent = "Clear";
+              clear.addEventListener("click", () => { AssistantDock.clearPage(); status.hidden = true; });
+              status.append(clear, openLink());
+            },
+          });
+        };
+
+        const { form, input } = makeInlineForm(
+          "What matters most? (size, budget, guests…)",
+          "Match",
+          (val) => runLens(val),
+        );
+        for (const ex of AssistantDock.examplesFor("compare", path).slice(0, 3)) {
+          chipBtn(ex, () => { input.value = ex; runLens(ex); });
+        }
+        bar.append(head, form, actions, status);
       } else {
-        head.querySelector("b").textContent = "Ask instead of scrolling";
-        head.querySelector(".agent-hook__sub").textContent = "The assistant answers from this site and shows you where it says so.";
-        for (const q of AssistantDock.questions().slice(0, 3)) button(q, () => AssistantDock.ask(q, true));
-        button("Ask your own question", () => AssistantDock.ask("", false), true);
+        head.querySelector("b").textContent = "Ask this page";
+        head.querySelector(".agent-hook__sub").textContent = "Answers cite the exact paragraph below.";
+
+        const runAnswer = (q) => {
+          showStatus("busy", `<span class="agent-spin"></span><span>Searching this site…</span>`);
+          AssistantDock.runQuietly(q, {
+            onNeedKey: () => {
+              showStatus("warn", `<span>Add an AI key in the assistant panel to ask inline.</span>`);
+              status.append(openLink());
+            },
+            onDone: (reply) => {
+              const short = reply.length > 340 ? `${reply.slice(0, 337)}…` : reply;
+              showStatus("ok", `<span>${short.replace(/</g, "&lt;")}</span>`);
+              status.append(openLink());
+            },
+          });
+        };
+
+        const { form, input } = makeInlineForm("Ask a question…", "Ask", (val) => runAnswer(val));
+        for (const q of AssistantDock.questions().slice(0, 3)) {
+          chipBtn(q, () => { input.value = q; runAnswer(q); });
+        }
+        if (AssistantDock.isTrainingPage()) {
+          chipBtn("Practice a shift scenario", () => {
+            AssistantDock.ask("Give me one realistic, tricky frontline shift scenario based on this site's handbook and ask me how I should handle it. Wait for my answer, then grade it and highlight the exact rule on the page.", true);
+          }, true);
+        }
+        bar.append(head, form, actions, status);
       }
+
       if (own) {
-        // The owner's words replace the defaults; the main button stays.
         if (own.title) head.querySelector("b").textContent = own.title;
         if (own.sub) head.querySelector(".agent-hook__sub").textContent = own.sub;
         if (own.questions?.length) {
@@ -598,7 +916,6 @@ export class AssistantDock {
           }
         }
       }
-      bar.append(head, actions);
       target.before(bar);
     }
   }
@@ -608,8 +925,19 @@ export class AssistantDock {
     const brand = brandColour();
     if (brand) document.documentElement.style.setProperty("--agent-brand", brand);
     AssistantDock.build();
+    const markWorkspace = () => {
+      if (AssistantDock.isWorkspace()) document.documentElement.classList.add("agent-workspace-page");
+    };
+    markWorkspace();
+    setTimeout(markWorkspace, 300);
     const placement = await AssistantDock.placement();
     AssistantDock.hooks(placement);
+    document.addEventListener("agent:filled", () => {
+      if (AssistantDock.isWorkspace()) {
+        document.querySelector(".agent-coach")?.remove();
+        for (const el of document.querySelectorAll(".agent-spotlight")) el.classList.remove("agent-spotlight");
+      }
+    });
     document.addEventListener("agent:tour", (event) => AssistantDock.startTour(event.detail));
     let resized = 0;
     addEventListener("resize", () => {
@@ -617,6 +945,15 @@ export class AssistantDock {
       resized = setTimeout(() => { AssistantDock.badges(); if (AssistantDock.tour) AssistantDock.showStep(AssistantDock.tour.at); }, 150);
     });
     document.addEventListener("agent:navigate", (event) => AssistantDock.navigate(event.detail));
+    document.addEventListener("agent:prescreen", (event) => {
+      const { clipId, prompt, onStart, onDone, onNeedKey } = event.detail ?? {};
+      const q = prompt || `Inspect clip ${clipId} on this page, check which rule it breaks, and call website_fill_queue_form for ${clipId} with decision, rule, exact timestamp moment (e.g. 0:08), strike, and note. Fill the form only — do not apply or submit it yet.`;
+      AssistantDock.runQuietly(q, { onStart, onDone, onNeedKey });
+    });
+    document.addEventListener("agent:workspace", (event) => {
+      const { prompt, onStart, onDone, onNeedKey } = event.detail ?? {};
+      if (prompt) AssistantDock.runQuietly(prompt, { onStart, onDone, onNeedKey });
+    });
     chatInput(20000).then(async (input) => {
       if (!input) return;
       AssistantDock.decorate(placement);

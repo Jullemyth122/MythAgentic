@@ -1,0 +1,22 @@
+{
+  "version": 2,
+  "functions": {
+    "api/index.mjs": {
+      "maxDuration": 60,
+      "includeFiles": "{site/**,src/**,test-sites/**,generated/**,vendor/agentify-website/**}"
+    }
+  },
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/api/index.mjs" }
+  ],
+  "headers": [
+    {
+      "source": "/(.well-known/.*|agent-manifest\\.json|agent-mcp\\.json|links\\.json|placement_advisor\\.network\\.json|bridge/.*|runtime/.*|src/.*|api/score-page)",
+      "headers": [
+        { "key": "Access-Control-Allow-Origin", "value": "*" },
+        { "key": "Access-Control-Allow-Methods", "value": "GET, POST, OPTIONS" },
+        { "key": "Access-Control-Allow-Headers", "value": "Content-Type" }
+      ]
+    }
+  ]
+}

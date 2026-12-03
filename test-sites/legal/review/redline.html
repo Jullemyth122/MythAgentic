@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redline Desk · ClauseLens Contract Review</title>
+<link rel="stylesheet" href="../style.css">
+<script src="redline.js" defer></script>
+</head>
+<body class="page-redline">
+<p class="demo">Demo site made for testing MythAgentic. Fictional contract redline desk — practice only, not legal advice.</p>
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="../index.html">
+      <svg class="brand__mark" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#7c2d3e"/><path d="M11 11h14M11 17h10M11 23h14" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="25" cy="17" r="2.8" fill="#fbbf24"/></svg>
+      <span><span class="brand__name">ClauseLens</span><span class="brand__sub">Contract &amp; Lease Desk</span></span>
+    </a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="../index.html">Overview</a>
+      <a href="redline.html" aria-current="page">Redline Desk</a>
+      <a href="../playbook.html">Fallback Playbook</a>
+      <a href="../faq.html">Review Rules</a>
+      <a href="../portal/client-vault.html">Privileged Vault</a>
+      <a href="../contact.html">Legal Ops</a>
+    </nav>
+    <a class="header-cta" href="../playbook.html">Fallback Playbook</a>
+  </div>
+</header>
+<main>
+  <div class="cl-head">
+    <div>
+      <h1>Contract Redline Desk</h1>
+      <p>Catch unfair clauses before signing and resolve client disagreements with fair fallback wording.</p>
+    </div>
+    <div class="cl-metrics">
+      <span class="cl-pill">Pending: <strong id="cl-count">5 of 5</strong></span>
+      <span class="cl-pill cl-pill--ok">Redlined: <strong id="cl-done">0</strong></span>
+      <button type="button" class="btn" id="cl-paste-toggle" style="padding:6px 12px;font-size:12.5px">+ Paste your own contract</button>
+    </div>
+  </div>
+  <div id="cl-custom-drawer" hidden style="margin-bottom:14px;padding:14px 16px;background:var(--surface);border:1px solid var(--brand);border-radius:12px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <strong style="font-size:13.5px">Paste any lease, freelance MSA, or client clause to spot traps &amp; draft a fair compromise</strong>
+      <button type="button" class="cl__reset" id="cl-paste-close">Close</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end;">
+      <textarea id="cl-paste-text" rows="2" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:13px;" placeholder="Paste any contract or lease paragraph here…"></textarea>
+      <button type="button" class="btn btn--primary" id="cl-paste-add" style="padding:10px 14px;">Load &amp; Scan</button>
+    </div>
+  </div>
+
+  <div class="cl-grid">
+    <aside class="cl__list" aria-label="Incoming agreements">
+      <div class="cl__bar">
+        <button type="button" class="cl__sort" id="cl-sort" aria-pressed="false">Highest risk first</button>
+        <button type="button" class="cl__reset" id="cl-reset" hidden>Reset</button>
+      </div>
+      <ol class="ctr-queue" id="ctr-queue">
+        <li data-ctr="CTR-201" data-rank="2" class="is-selected">
+          <button type="button" class="ctr-item">
+            <span class="ctr-item__top"><span>CTR-201</span><span>$48k/yr</span></span>
+            <span class="ctr-item__title">CloudMetrics SaaS MSA</span>
+            <span class="ctr-item__meta"><span class="tag tag--high">90-day auto-renew</span><span>§7.4</span></span>
+          </button>
+        </li>
+        <li data-ctr="CTR-202" data-rank="1">
+          <button type="button" class="ctr-item">
+            <span class="ctr-item__top"><span>CTR-202</span><span>$3.8k/mo</span></span>
+            <span class="ctr-item__title">Downtown Loft Lease</span>
+            <span class="ctr-item__meta"><span class="tag tag--high">300% holdover fee</span><span>§9.1</span></span>
+          </button>
+        </li>
+        <li data-ctr="CTR-203" data-rank="3">
+          <button type="button" class="ctr-item">
+            <span class="ctr-item__top"><span>CTR-203</span><span>$18k</span></span>
+            <span class="ctr-item__title">Freelance Design MSA</span>
+            <span class="ctr-item__meta"><span class="tag tag--high">Broad IP grab</span><span>§5.2</span></span>
+          </button>
+        </li>
+        <li data-ctr="CTR-204" data-rank="5">
+          <button type="button" class="ctr-item">
+            <span class="ctr-item__top"><span>CTR-204</span><span>DPA</span></span>
+            <span class="ctr-item__title">RelayHost Data Addendum</span>
+            <span class="ctr-item__meta"><span class="tag tag--ok">Standard terms</span><span>Clean</span></span>
+          </button>
+        </li>
+        <li data-ctr="CTR-205" data-rank="4">
+          <button type="button" class="ctr-item">
+            <span class="ctr-item__top"><span>CTR-205</span><span>$92k</span></span>
+            <span class="ctr-item__title">Vertex Analytics Order</span>
+            <span class="ctr-item__meta"><span class="tag tag--med">Uncapped liability</span><span>§6.1</span></span>
+          </button>
+        </li>
+      </ol>
+    </aside>
+
+    <section class="cl__stage" aria-label="Contract clause viewer">
+      <!-- CTR-201 -->
+      <article class="contract-card is-selected" data-ctr-card="CTR-201" data-title="CloudMetrics SaaS MSA">
+        <div class="contract-card__head">
+          <div>
+            <h2>CTR-201 · CloudMetrics SaaS Master Agreement</h2>
+            <div class="contract-card__sub">Counterparty: CloudMetrics Inc. · Value: $48,000/yr · Initial Term: 12 months</div>
+          </div>
+          <span class="ctr-stamp" data-stamp>In Review</span>
+        </div>
+        <div class="redline-pin" data-pin><span class="redline-badge">⚑ REDLINE PIN</span><span data-pin-text></span></div>
+        <ol class="clause-list">
+          <li class="clause" data-sec="§3.1">
+            <div class="clause__head"><span class="clause__num">§3.1 · Fees &amp; Invoicing</span><span>Standard</span></div>
+            <p class="clause__text">Customer shall pay undisputed annual subscription fees within thirty (30) days of invoice receipt. Annual renewal pricing increases shall not exceed 5%.</p>
+            <div class="clause__replacement" data-rep></div>
+          </li>
+          <li class="clause" data-sec="§6.1">
+            <div class="clause__head"><span class="clause__num">§6.1 · Limitation of Liability</span><span>Standard</span></div>
+            <p class="clause__text">Neither party's aggregate liability under this Agreement shall exceed the total fees paid by Customer in the twelve (12) months preceding the claim.</p>
+            <div class="clause__replacement" data-rep></div>
+          </li>
+          <li class="clause" data-sec="§7.4">
+            <div class="clause__head"><span class="clause__num">§7.4 · Automatic Renewal</span><span>Watch</span></div>
+            <p class="clause__text">This Agreement shall automatically renew for successive twenty-four (24) month terms at Vendor's then-current list price unless Customer delivers written non-renewal notice at least ninety (90) days prior to expiration.</p>
+            <div class="clause__replacement" data-rep></div>
+          </li>
+          <li class="clause" data-sec="§8.2">
+            <div class="clause__head"><span class="clause__num">§8.2 · Security Incident Notice</span><span>Standard</span></div>
+            <p class="clause__text">Vendor will notify Customer within forty-eight (48) hours of confirming any unauthorized access to Customer Data.</p>
+            <div class="clause__replacement" data-rep></div>
+          </li>
+        </ol>
+      </article>
+
+      <!-- CTR-202 -->
+      <article class="contract-card" data-ctr-card="CTR-202" data-title="Downtown Loft Lease">
+        <div class="contract-card__head">
+          <div>
+            <h2>CTR-202 · Downtown Residential Loft Lease</h2>
+            <div class="contract-card__sub">Landlord: Mercer Properties LLC · Rent: $3,800/mo · Term: 12 months</div>
+          </div>
+          <span class="ctr-stamp" data-stamp>In Review</span>
+        </div>
+        <div class="redline-pin" data-pin><span class="redline-badge">⚑ REDLINE PIN</span><span data-pin-text></span></div>
+        <ol class="clause-list">
+          <li class="clause" data-sec="§3.1">
+            <div class="clause__head"><span class="clause__num">§3.1 · Security Deposit</span><span>Standard</span></div>
+            <p class="clause__text">Deposit equals one month's rent and shall be returned within 21 days of move-out with an itemized statement.</p>
+            <div class="clause__replacement" data-rep></div>
+          </li>
+          <li class="clause" data-sec="§9.1">
+            <div class="clause__head"><span class="clause__num">§9.1 · Holdover Penalty</span><span>Watch</span></div>
+            <p class="clause__text">If Tenant remains in possession even one day past lease expiration, Tenant shall immediately owe three hundred percent (300%) of monthly rent as liquidated holdover damages with zero grace period.</p>
+            <div class="clause__replacement" data-rep></div>
+          </li>
+        </ol>
+      </article>
+
+      <!-- CTR-203 -->
+      <article class="contract-card" data-ctr-card="CTR-203" data-title="Freelance Design MSA">
+        <div class="contract-card__head">
+          <div>
+            <h2>CTR-203 · Freelance Product Design MSA</h2>
+            <div class="contract-card__sub">Client: Orbit Consumer Labs · Retainer: $18,000 · Scope: Brand + UI kit</div>
+          </div>
+          <span class="ctr-stamp" data-stamp>In Review</span>
+        </div>
+        <div class="redline-pin" data-pin><span class="redline-badge">⚑ REDLINE PIN</span><span data-pin-text></span></div>
+        <ol class="clause-list">
+          <li class="clause" data-sec="§5.2">
+            <div class="clause__head"><span class="clause__num">§5.2 · Intellectual Property Assignment</span><span>Watch</span></div>
+            <p class="clause__text">Contractor irrevocably assigns to Client all rights in all deliverables, pre-existing design systems, personal Figma component libraries, and general ideas conceived before or during the project.</p>
+            <div class="clause__replacement" data-rep></div>
+          </li>
+          <li class="clause" data-sec="§6.1">
+            <div class="clause__head"><span class="clause__num">§6.1 · Liability Cap</span><span>Standard</span></div>
+            <p class="clause__text">Contractor's total liability is capped at fees actually paid under the applicable Statement of Work.</p>
+            <div class="clause__replacement" data-rep></div>
+          </li>
+        </ol>
+      </article>
+
+      <!-- CTR-204 -->
+      <article class="contract-card" data-ctr-card="CTR-204" data-title="RelayHost Data Addendum">
+        <div class="contract-card__head">
+          <div>
+            <h2>CTR-204 · RelayHost Data Processing Addendum</h2>
+            <div class="contract-card__sub">Vendor: RelayHost Cloud · Standard GDPR / SOC2 DPA</div>
+          </div>
+          <span class="ctr-stamp" data-stamp>In Review</span>
+        </div>
+        <div class="redline-pin redline-pin--ok" data-pin><span class="redline-badge">✓ CLEAN</span><span data-pin-text></span></div>
+        <ol class="clause-list">
+          <li class="clause" data-sec="§8.2">
+            <div class="clause__head"><span class="clause__num">§8.2 · Breach Notification</span><span>Standard</span></div>
+            <p class="clause__text">Processor shall notify Controller within 48 hours of confirming any personal data breach and provide full remediation logs.</p>
+            <div class="clause__replacement" data-rep></div>
+          </li>
+        </ol>
+      </article>
+
+      <!-- CTR-205 -->
+      <article class="contract-card" data-ctr-card="CTR-205" data-title="Vertex Analytics Order">
+        <div class="contract-card__head">
+          <div>
+            <h2>CTR-205 · Vertex Analytics Enterprise Order</h2>
+            <div class="contract-card__sub">Vendor: Vertex Data Corp. · Value: $92,000 · Term: 12 months</div>
+          </div>
+          <span class="ctr-stamp" data-stamp>In Review</span>
+        </div>
+        <div class="redline-pin" data-pin><span class="redline-badge">⚑ REDLINE PIN</span><span data-pin-text></span></div>
+        <ol class="clause-list">
+          <li class="clause" data-sec="§6.1">
+            <div class="clause__head"><span class="clause__num">§6.1 · Indemnification &amp; Liability</span><span>Watch</span></div>
+            <p class="clause__text">Customer accepts unlimited liability for all direct, indirect, incidental, and consequential claims arising out of data uploaded to the platform, with no monetary cap.</p>
+            <div class="clause__replacement" data-rep></div>
+          </li>
+        </ol>
+      </article>
+    </section>
+
+    <aside class="cl__decide" aria-label="Contract redline form">
+      <h3 id="cl-heading">Review CTR-201 · CloudMetrics MSA</h3>
+      <p class="cl__hint">AI drafts a fair compromise; you approve before sending.</p>
+      <form id="redline-form" method="post" action="#apply">
+        <div class="field">
+          <label for="r-ctr">Agreement</label>
+          <select id="r-ctr" name="agreement" required>
+            <option value="CTR-201">CTR-201 · CloudMetrics SaaS MSA</option>
+            <option value="CTR-202">CTR-202 · Downtown Loft Lease</option>
+            <option value="CTR-203">CTR-203 · Freelance Design MSA</option>
+            <option value="CTR-204">CTR-204 · RelayHost Data Addendum</option>
+            <option value="CTR-205">CTR-205 · Vertex Analytics Order</option>
+          </select>
+        </div>
+        <fieldset class="field">
+          <legend>Decision</legend>
+          <div class="chips">
+            <label class="chip-opt"><input type="radio" name="decision" value="Send redline" required><span>Send redline</span></label>
+            <label class="chip-opt"><input type="radio" name="decision" value="Approve as is"><span>Approve as is</span></label>
+            <label class="chip-opt"><input type="radio" name="decision" value="Escalate to counsel"><span>Escalate</span></label>
+            <label class="chip-opt"><input type="radio" name="decision" value="Reject"><span>Reject</span></label>
+          </div>
+        </fieldset>
+        <div class="field-row">
+          <div class="field">
+            <label for="r-sec">Flagged clause</label>
+            <select id="r-sec" name="flagged_clause" required>
+              <option value="">Select section…</option>
+              <option value="Section 3.1">Section 3.1</option>
+              <option value="Section 5.2">Section 5.2</option>
+              <option value="Section 6.1">Section 6.1</option>
+              <option value="Section 7.4">Section 7.4</option>
+              <option value="Section 8.2">Section 8.2</option>
+              <option value="Section 9.1">Section 9.1</option>
+              <option value="None">None</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="r-risk">Risk category</label>
+            <select id="r-risk" name="risk_category" required>
+              <option value="">Choose risk…</option>
+              <option value="Auto-Renewal Lock-In">Auto-Renewal Lock-In</option>
+              <option value="Uncapped Liability">Uncapped Liability</option>
+              <option value="Overbroad IP Grab">Overbroad IP Grab</option>
+              <option value="Punitive Holdover Rent">Punitive Holdover Rent</option>
+              <option value="Clean Standard">Clean Standard</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="r-tier">Severity tier</label>
+            <select id="r-tier" name="severity" required>
+              <option value="High">High</option>
+              <option value="Critical">Critical</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="r-owner">Reviewer</label>
+            <input id="r-owner" name="reviewer" value="Commercial Legal" placeholder="e.g. Commercial Legal" required>
+          </div>
+        </div>
+        <div class="field">
+          <label for="r-fallback">Proposed fallback redline wording</label>
+          <textarea id="r-fallback" name="redline_wording" rows="3" placeholder="Exact fallback clause to insert into the agreement…" required></textarea>
+        </div>
+        <div class="field">
+          <label><input type="checkbox" name="export_docx" value="yes" style="width:auto;margin-right:6px"> Attach tracked-changes redline for counterparty</label>
+        </div>
+        <button type="submit" class="submit-btn">Apply redline &amp; lock</button>
+        <div class="cl-toast" id="cl-toast" hidden></div>
+      </form>
+    </aside>
+  </div>
+</main>
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <span><strong>ClauseLens Contract Review</strong> · Practice redline desk.</span>
+    <span>Hours: Monday to Friday, 9:00 AM to 6:00 PM ET</span>
+  </div>
+</footer>
+</body>
+</html>

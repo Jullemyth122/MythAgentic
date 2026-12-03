@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "placement_advisor",
+      "front_man": "placement_advisor",
+      "aliases": [
+        "placement_advisor",
+        "mythagentic"
+      ],
+      "url": "placement_advisor"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

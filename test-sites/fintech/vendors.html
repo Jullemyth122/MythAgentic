@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vendor PO Rates · LedgerGuard AP Audit</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<p class="demo">Demo site made for testing MythAgentic. LedgerGuard is a made-up accounts payable audit tool; every vendor and rate is fictional.</p>
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="index.html">
+      <svg class="brand__mark" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#111c18"/><path d="M9 11h18M9 18h12M9 25h15" stroke="#7ae5cb" stroke-width="2.4" stroke-linecap="round"/><circle cx="26" cy="18" r="3.2" fill="#e11d48"/></svg>
+      <span><span class="brand__name">LedgerGuard</span><span class="brand__sub">AP Audit &amp; Controls</span></span>
+    </a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="index.html">Overview</a>
+      <a href="audit/desk.html">Audit Desk</a>
+      <a href="vendors.html" aria-current="page">Vendor PO Rates</a>
+      <a href="policies.html">Expense Policies</a>
+      <a href="treasury/wire-login.html">Treasury Wire Vault</a>
+      <a href="contact.html">Finance Ops</a>
+    </nav>
+    <a class="header-cta" href="audit/desk.html">Open Audit Desk</a>
+  </div>
+</header>
+<main>
+  <h1>Approved Vendor &amp; PO Rate Schedule</h1>
+  <p class="lead">Compare contracted unit rates, authorized remittance accounts, and approval limits before clearing any invoice on the Audit Desk.</p>
+  <table>
+    <thead>
+      <tr>
+        <th>Vendor</th>
+        <th>Category</th>
+        <th>Contracted Rate</th>
+        <th>Verified Bank</th>
+        <th>Auto-Approve Cap</th>
+        <th>Terms</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Apex Cloud Parts</td><td>Hardware</td><td class="num">$143 / unit (PO-4402)</td><td class="num">Chase ••3104</td><td class="num">$2,000</td><td>Net 30</td></tr>
+      <tr><td>Northwind Freight</td><td>Logistics</td><td class="num">$2,340 / pallet lane</td><td class="num">BoA ••8820</td><td class="num">$3,000</td><td>Net 15</td></tr>
+      <tr><td>Veloce Print Studio</td><td>Marketing Print</td><td class="num">$680 / batch</td><td class="num">Mercury ••4412</td><td class="num">$1,000</td><td>Net 30</td></tr>
+      <tr><td>Harbor Catering</td><td>Office Events</td><td class="num">$18 / guest (min 30)</td><td class="num">Wells ••1920</td><td class="num">$1,000</td><td>Net 15</td></tr>
+      <tr><td>Kestrel Legal LLP</td><td>Outside Counsel</td><td class="num">$380 / hr (rush cap $500)</td><td class="num">Citi ••7741</td><td class="num">$1,500</td><td>Net 30</td></tr>
+      <tr><td>SignalLab SaaS</td><td>Software</td><td class="num">$45 / active seat (18 seats)</td><td class="num">SVB ••6190</td><td class="num">$1,500</td><td>Annual</td></tr>
+      <tr><td>ClearLine Fiber</td><td>Telecom</td><td class="num">$890 / month flat</td><td class="num">Chase ••5502</td><td class="num">$1,000</td><td>Net 30</td></tr>
+      <tr><td>Metro Clean Co.</td><td>Facilities</td><td class="num">$420 / week</td><td class="num">PNC ••2084</td><td class="num">$1,000</td><td>Net 30</td></tr>
+    </tbody>
+  </table>
+</main>
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <span><strong>LedgerGuard AP Audit</strong> · Contracted rate reference table.</span>
+    <span>Hours: Monday to Friday, 8:00 AM to 6:00 PM ET</span>
+  </div>
+</footer>
+</body>
+</html>

@@ -6,6 +6,7 @@
 // and hosts the agentified samples so they can be tried in the browser.
 
 import http from "node:http";
+import os from "node:os";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { readFile, stat } from "node:fs/promises";
@@ -34,16 +35,21 @@ try { process.loadEnvFile(path.join(ROOT, ".env")); } catch { /* no .env */ }
 /** Where the local relay at /byok/v1 forwards to: the Meta Model API (OpenAI-compatible). */
 const META_ROUTER = "https://api.meta.ai/v1";
 
-/** The sample sites: made-up businesses with known problems. */
+/** The sample sites: 5 flagship interactive workspaces + classic business & staff samples. */
 const SAMPLES = [
-  { id: "clinic", cover: "book.html", name: "Brightside Dental Clinic", blurb: "A 12-field booking form, insurance questions, prices on request and a patient portal.", tags: ["Healthcare", "Booking"] },
+  { id: "social", cover: "moderators/queue.html", name: "Clipwave", blurb: "Video Frame Shield & Kids-Safe filter: scans actual video frames (not just titles), hides kid-unsafe or unwanted content from feeds, and drafts moderation.", tags: ["Workspace", "Video Shield"] },
+  { id: "fintech", cover: "audit/desk.html", name: "LedgerGuard", blurb: "Invoice & Scam Radar: catches +$420 overcharges, duplicate bills, and fake-domain bank swaps — plus check your own pasted bill live.", tags: ["Workspace", "Finance & Fraud"] },
+  { id: "legal", cover: "review/redline.html", name: "ClauseLens", blurb: "Contract & Lease Disagreement Redliner: spots hidden auto-renewal & IP traps, drafts fair compromise wording, and lets you paste your own contract.", tags: ["Workspace", "Contracts"] },
+  { id: "logistics", cover: "track/console.html", name: "Wayfinder", blurb: "Auto-Scanner Shipment Hub: warehouse barcode & scale scanners feed anomalies live; AI pinpoints the stuck hub and drafts the fix for the ops lead.", tags: ["Workspace", "Logistics"] },
+  { id: "devops", cover: "ops/war-room.html", name: "ServerAlert", blurb: "Live Outage Root-Cause Room: correlates error logs onto a live server map, pins the failing database, and prepares a 1-click undo update.", tags: ["Workspace", "Server Ops"] },
+  { id: "hotel", cover: "book.html", name: "Harborline Coastal Hotel", blurb: "Interactive boutique stay booking with a live price calculator, room comparison, and V1 payment confirmation.", tags: ["Hospitality", "Interactive"] },
+  { id: "clinic", cover: "book.html", name: "Brightside Dental Clinic", blurb: "A 12-field booking form, insurance questions, prices on request ($0 HTML fix) and a V2 patient portal.", tags: ["Healthcare", "Booking"] },
+  { id: "clear", cover: "menu.html", name: "Sunrise Bakery", blurb: "A clear little bakery site with prices and hours. The right answer is 0 agents — plain HTML wins.", tags: ["Food", "No agent"] },
+  { id: "shop", cover: "catalog.html", name: "Oakline & Co. Furniture", blurb: "Eight similar sofas to compare inline, every price on request, and a quote form.", tags: ["Retail", "Quotes"] },
   { id: "tours", cover: "tours.html", name: "Blue Bay Island Tours", blurb: "Six island tours to compare, a reservation form and a long policy page.", tags: ["Travel", "Reservations"] },
-  { id: "shop", cover: "catalog.html", name: "Oakline & Co. Furniture", blurb: "Eight similar sofas, every price on request, and a quote form.", tags: ["Retail", "Quotes"] },
-  { id: "clear", cover: "menu.html", name: "Sunrise Bakery", blurb: "A clear little bakery site with prices and hours. The right answer is no agent.", tags: ["Food", "No agent"] },
-  { id: "cafe", cover: "drinks.html", name: "Corner Street Coffee", blurb: "A coffee shop barista handbook: opening and closing checklists, six drink build cards, food safety questions and a shift swap form.", tags: ["Staff onboarding", "Food service"] },
-  { id: "warehouse", cover: "codes.html", name: "Swiftline Logistics", blurb: "A logistics warehouse floor guide: receiving steps, six exception codes, safety rules and a damage report form.", tags: ["Staff onboarding", "Logistics"] },
-  { id: "callcenter", cover: "escalation.html", name: "Northstar Support", blurb: "A call center agent handbook: an escalation matrix, call handling questions, leave requests, and a payroll form no AI may touch.", tags: ["Staff onboarding", "Call center"] },
-  { id: "social", cover: "rules.html", name: "Clipwave", blurb: "A short video app: community guidelines, a rule breaks table, a report form, a teen consent form no AI may touch, and a moderator console where only people remove clips.", tags: ["Social media", "Moderation"] },
+  { id: "cafe", cover: "drinks.html", name: "Corner Street Coffee", blurb: "Barista handbook: opening and closing checklists, drink build cards, food safety Q&A and shift swaps.", tags: ["Staff onboarding", "Food service"] },
+  { id: "warehouse", cover: "codes.html", name: "Swiftline Logistics", blurb: "Warehouse floor guide: receiving steps, six exception codes, safety rules and a damage report form.", tags: ["Staff onboarding", "Logistics"] },
+  { id: "callcenter", cover: "escalation.html", name: "Northstar Support", blurb: "Call center agent handbook: escalation matrix, call handling Q&A, leave requests, and a V3 payroll veto.", tags: ["Staff onboarding", "Call center"] },
 ];
 
 /** Scans kept for building packs, newest last. */
@@ -57,13 +63,22 @@ const TYPES = {
   ".hocon": "text/plain; charset=utf-8", ".md": "text/plain; charset=utf-8", ".zip": "application/zip",
 };
 
+/** Where generated packs live (writable /tmp on Vercel serverless, ./generated locally). */
+const BUNDLED_GENERATED_DIR = path.join(ROOT, "generated");
+const GENERATED_DIR = process.env.VERCEL ? path.join(os.tmpdir(), "mythagentic-generated") : BUNDLED_GENERATED_DIR;
+
 /** Folders served as static files, by URL prefix. */
 const MOUNTS = [
   { prefix: "/samples/", dir: path.join(ROOT, "test-sites") },
-  { prefix: "/generated/", dir: path.join(ROOT, "generated"), cors: true },
-  { prefix: "/src/", dir: path.join(ROOT, "src") },
+  { prefix: "/generated/", dir: GENERATED_DIR, cors: true },
+  ...(GENERATED_DIR !== BUNDLED_GENERATED_DIR ? [{ prefix: "/generated/", dir: BUNDLED_GENERATED_DIR, cors: true }] : []),
+  { prefix: "/runtime/", dir: path.join(ROOT, "vendor", "agentify-website", "runtime"), cors: true },
+  { prefix: "/src/", dir: path.join(ROOT, "src"), cors: true },
   { prefix: "/", dir: path.join(ROOT, "site") },
 ];
+
+/** Public agentic-web files on the root mount that cross-origin partners need CORS to read. */
+const PUBLIC_AGENT_PATH = /^\/(\.well-known\/|bridge\/|agent-manifest\.json$|agent-mcp\.json$|links\.json$|placement_advisor\.(network\.json|hocon)$|advisor-actions\.js$)/;
 
 /**
  * Refuses URLs that point at this machine or a private network.
@@ -157,7 +172,11 @@ async function scan(body) {
  * @param {{scanId:string, approved?:string[], values?:Record<string,number>}} body
  */
 async function pack(body) {
-  const kept = scans.get(body.scanId);
+  let kept = scans.get(body.scanId);
+  if (!kept && body.sample) {
+    const fresh = await scan({ sample: body.sample });
+    kept = scans.get(fresh.scanId);
+  }
   if (!kept) throw new Error("That scan has expired. Scan the site again.");
   const spots = kept.spots.map((s) => {
     const v = body.values?.[s.id];
@@ -165,7 +184,7 @@ async function pack(body) {
   });
   const plan = decidePlan(spots, { size: kept.size });
   const name = kept.sample ? kept.sample.id : `site-${slugify(new URL(kept.crawl.origin).hostname)}`;
-  const outDir = path.join(ROOT, "generated", name);
+  const outDir = path.join(GENERATED_DIR, name);
   const approved = Array.isArray(body.approved) ? body.approved : null;
   let snapshot = null;
   let mirror = null;
@@ -231,33 +250,77 @@ async function readJson(req) {
 }
 
 /** @param {http.ServerResponse} res */
-function sendJson(res, status, data) {
-  res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+function sendJson(res, status, data, cors = false) {
+  const headers = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
+  if (cors) headers["access-control-allow-origin"] = "*";
+  res.writeHead(status, headers);
   res.end(JSON.stringify(data));
 }
 
 /**
- * Serves a static file from one of the mounts.
+ * Deterministic score_page action backend for MythAgentic's own Open Agentic Web manifest
+ * and cross-origin agent-to-agent callers.
+ * @param {{sample?: string, url?: string, permission?: boolean}} body
+ */
+async function scorePageApi(body) {
+  const result = await scan(body);
+  const plan = decidePlan(result.spots, { size: result.site.size });
+  const placement = placementFor(plan);
+  const decisions = plan.map((d) => ({
+    id: d.spot.id,
+    label: d.spot.label,
+    path: d.spot.target?.path ?? d.spot.source?.path ?? "/",
+    priority: Number(d.priority.toFixed(1)),
+    decision: d.decision,
+    placement: d.placement,
+    rules: d.rules,
+    fixes: d.fixes,
+    note: d.note,
+  }));
+  const vetoes = decisions.filter((d) => d.decision === "veto");
+  const recommendedTools = placement.spots.flatMap((s) => (s.kind === "form" ? [s.fillName, s.submitName] : s.kind === "compare" ? [s.listName] : [s.readName]));
+  return {
+    protocol: "nsdeploy-a2a/v1",
+    advisor: "MythAgentic Placement Advisor",
+    site: { name: result.site.name, origin: result.site.origin, pagesRead: result.site.pages.length, size: result.site.size },
+    summary: {
+      agents: decisions.filter((d) => d.decision === "agent").length,
+      planNext: decisions.filter((d) => d.decision === "plan_next").length,
+      fixes: decisions.filter((d) => d.decision === "fix").length,
+      vetoes: vetoes.length,
+      fine: decisions.filter((d) => d.decision === "fine").length,
+    },
+    recommendedTools,
+    vetoes,
+    decisions,
+  };
+}
+
+/**
+ * Serves a static file from one of the mounts (trying writable /tmp before bundled packs on Vercel).
  */
 async function serveStatic(req, res, pathname) {
-  const mount = MOUNTS.find((m) => pathname.startsWith(m.prefix));
-  let rel = decodeURIComponent(pathname.slice(mount.prefix.length));
-  if (rel === "" || rel.endsWith("/")) rel += "index.html";
-  const file = path.resolve(mount.dir, rel);
-  if (!file.startsWith(mount.dir + path.sep) && file !== mount.dir) return notFound(res);
-  try {
-    const info = await stat(file);
-    if (info.isDirectory()) {
-      res.writeHead(301, { location: `${pathname}/` });
-      return res.end();
+  const matches = MOUNTS.filter((m) => pathname.startsWith(m.prefix));
+  for (const mount of matches) {
+    let rel = decodeURIComponent(pathname.slice(mount.prefix.length));
+    if (rel === "" || rel.endsWith("/")) rel += "index.html";
+    const file = path.resolve(mount.dir, rel);
+    if (!file.startsWith(mount.dir + path.sep) && file !== mount.dir) continue;
+    try {
+      const info = await stat(file);
+      if (info.isDirectory()) {
+        res.writeHead(301, { location: `${pathname}/` });
+        return res.end();
+      }
+      const headers = { "content-type": TYPES[path.extname(file)] ?? "application/octet-stream", "cache-control": "no-cache" };
+      if (mount.cors || PUBLIC_AGENT_PATH.test(pathname)) headers["access-control-allow-origin"] = "*";
+      res.writeHead(200, headers);
+      return res.end(await readFile(file));
+    } catch {
+      // Try next matching mount (e.g. bundled generated/ fallback on Vercel).
     }
-    const headers = { "content-type": TYPES[path.extname(file)] ?? "application/octet-stream", "cache-control": "no-cache" };
-    if (mount.cors) headers["access-control-allow-origin"] = "*";
-    res.writeHead(200, headers);
-    res.end(await readFile(file));
-  } catch {
-    notFound(res);
   }
+  return notFound(res);
 }
 
 /** @param {http.ServerResponse} res */
@@ -307,7 +370,9 @@ async function relay(req, res, providerId, sub) {
   if (!provider || !["chat/completions", "models"].includes(sub)) return notFound(res);
   // Only pages on this server may use the relay (and the .env key), never another site.
   const from = req.headers.origin;
-  if ((from && from !== `http://${req.headers.host}`) || req.headers["sec-fetch-site"] === "cross-site") {
+  const hosts = [req.headers.host, req.headers["x-forwarded-host"]].filter(Boolean);
+  const sameHost = hosts.some((h) => from === `http://${h}` || from === `https://${h}`);
+  if ((from && !sameHost) || req.headers["sec-fetch-site"] === "cross-site") {
     return sendJson(res, 403, { error: { message: "The AI relay only answers pages on this server." } });
   }
   const given = req.headers.authorization ?? "";
@@ -344,7 +409,7 @@ async function relay(req, res, providerId, sub) {
 
 let busy = false;
 
-const server = http.createServer(async (req, res) => {
+export async function handleRequest(req, res) {
   const { pathname, searchParams } = new URL(req.url, `http://${req.headers.host ?? "localhost"}`);
   try {
     const viewMatch = pathname.match(/^\/api\/view\/([a-z0-9]+)$/);
@@ -357,6 +422,15 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { providers });
     }
     if (pathname === "/api/samples" && req.method === "GET") return sendJson(res, 200, SAMPLES.map((s) => ({ ...s, preview: `/samples/${s.id}/`, cover: `/samples/${s.id}/${s.cover}` })));
+    if (pathname === "/api/score-page" && req.method === "OPTIONS") {
+      res.writeHead(204, { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "content-type" });
+      return res.end();
+    }
+    if (pathname === "/api/score-page" && (req.method === "POST" || req.method === "GET")) {
+      const body = req.method === "POST" ? await readJson(req) : { sample: searchParams.get("sample") ?? undefined, url: searchParams.get("url") ?? undefined, permission: searchParams.get("permission") === "true" };
+      const data = await scorePageApi(body);
+      return sendJson(res, 200, data, true);
+    }
     if ((pathname === "/api/scan" || pathname === "/api/pack") && req.method === "POST") {
       if (busy) return sendJson(res, 429, { error: "Another scan or build is running. Try again in a moment." });
       busy = true;
@@ -372,7 +446,8 @@ const server = http.createServer(async (req, res) => {
     }
     const zip = pathname.match(/^\/api\/zip\/([a-z0-9_-]+)$/);
     if (zip && req.method === "GET") {
-      const dir = path.join(ROOT, "generated", zip[1]);
+      let dir = path.join(GENERATED_DIR, zip[1]);
+      try { await stat(dir); } catch { dir = path.join(BUNDLED_GENERATED_DIR, zip[1]); }
       const files = await listFiles(dir);
       const data = await zipFolder(dir, files, `${zip[1]}-agent-pack`);
       res.writeHead(200, { "content-type": "application/zip", "content-disposition": `attachment; filename="${zip[1]}-agent-pack.zip"` });
@@ -385,8 +460,12 @@ const server = http.createServer(async (req, res) => {
     console.error(error);
     return sendJson(res, 400, { error: error.message || "Something went wrong." });
   }
-});
+}
 
-server.listen(PORT, HOST, () => {
-  console.log(`MythAgentic is running: http://${HOST}:${PORT}`);
-});
+const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isDirectRun) {
+  const server = http.createServer(handleRequest);
+  server.listen(PORT, HOST, () => {
+    console.log(`MythAgentic is running: http://${HOST}:${PORT}`);
+  });
+}

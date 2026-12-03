@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Runbook Matrix · ServerAlert SRE Ops</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<p class="demo">Demo site made for testing MythAgentic. Fictional production runbooks for testing only.</p>
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="index.html">
+      <svg class="brand__mark" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#182032" stroke="#22d3ee" stroke-width="1.5"/><path d="M5 19h7l3.5-8 5 14 3.5-6h7" stroke="#22d3ee" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span><span class="brand__name">ServerAlert</span><span class="brand__sub">SRE Incident Ops</span></span>
+    </a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="index.html">Overview</a>
+      <a href="ops/war-room.html">Outage Room</a>
+      <a href="runbooks.html" aria-current="page">Runbook Matrix</a>
+      <a href="sla.html">On-Call SLA</a>
+      <a href="ops/secrets-vault.html">Secrets Vault</a>
+      <a href="contact.html">NOC Contacts</a>
+    </nav>
+    <a class="header-cta" href="ops/war-room.html">Open Outage Room</a>
+  </div>
+</header>
+<main>
+  <h1>Production Runbook &amp; Mitigation Matrix</h1>
+  <p class="lead">Match the observed production symptom and root-cause node to its approved mitigation command and severity tier.</p>
+  <table>
+    <thead>
+      <tr>
+        <th>Runbook</th>
+        <th>Root Service</th>
+        <th>Symptom Signature</th>
+        <th>Severity</th>
+        <th>Approved Mitigation Command</th>
+        <th>Recovery Time</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><a href="ops/war-room.html">RB-101 · DB Pool Rollback</a></td><td>Primary DB</td><td>502 errors + pg-pool exhausted after deploy</td><td>SEV-1</td><td><code>kubectl rollout undo deploy/checkout-api</code></td><td>2 min</td></tr>
+      <tr><td><a href="ops/war-room.html">RB-102 · Cache Eviction Reset</a></td><td>Redis Cache</td><td>Search p99 &gt; 5s + maxmemory eviction storm</td><td>SEV-2</td><td><code>redis-cli config set maxmemory-policy volatile-lru</code></td><td>3 min</td></tr>
+      <tr><td><a href="ops/war-room.html">RB-103 · WAF Rule Bypass</a></td><td>CDN Edge</td><td>403 spikes on mobile IPv6 login traffic</td><td>SEV-2</td><td><code>edge-ctl waf disable --rule 94</code></td><td>1 min</td></tr>
+      <tr><td><a href="ops/war-room.html">RB-104 · Dead-Letter Replay</a></td><td>Stripe Webhook</td><td>Webhook retry queue &gt; 500 + partner 504</td><td>SEV-3</td><td><code>queue-ctl dlq enable --topic webhooks</code></td><td>4 min</td></tr>
+      <tr><td><a href="ops/war-room.html">RB-105 · Gateway TLS Warm</a></td><td>API Gateway</td><td>EU latency +400ms + TLS handshake misses</td><td>SEV-3</td><td><code>kubectl rollout restart ds/api-gateway-eu</code></td><td>3 min</td></tr>
+      <tr><td><a href="ops/war-room.html">RB-106 · WAL Archive Prune</a></td><td>Primary DB</td><td>Analytics replica disk &gt; 90% + WAL backlog</td><td>SEV-3</td><td><code>pg-ops wal-prune --retain 12h</code></td><td>5 min</td></tr>
+      <tr><td><a href="ops/war-room.html">RB-107 · Auth Key Failover</a></td><td>Auth Service</td><td>JWT signature errors after key rotation</td><td>SEV-1</td><td><code>auth-ctl jwks rollback --prev</code></td><td>2 min</td></tr>
+      <tr><td><a href="ops/war-room.html">RB-108 · Search Reindex Pause</a></td><td>Search Index</td><td>CPU 99% during bulk catalog ingestion</td><td>SEV-2</td><td><code>search-ctl indexer throttle --rate 25%</code></td><td>4 min</td></tr>
+    </tbody>
+  </table>
+</main>
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <span><strong>ServerAlert SRE Ops</strong> · Runbook Reference.</span>
+    <span>Hours: Open Daily 6:00 AM to 11:00 PM UTC</span>
+  </div>
+</footer>
+</body>
+</html>

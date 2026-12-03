@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outage Map · ServerAlert</title>
+<link rel="stylesheet" href="../style.css">
+<script src="war-room.js" defer></script>
+</head>
+<body class="page-warroom">
+<p class="demo">Demo site made for testing MythAgentic. Fictional ServerAlert outage console — no live servers are touched.</p>
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="../index.html">
+      <svg class="brand__mark" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#182032" stroke="#22d3ee" stroke-width="1.5"/><path d="M5 19h7l3.5-8 5 14 3.5-6h7" stroke="#22d3ee" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span><span class="brand__name">ServerAlert</span><span class="brand__sub">Live Outage Console</span></span>
+    </a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="../index.html">Overview</a>
+      <a href="war-room.html" aria-current="page">Outage Room</a>
+      <a href="../runbooks.html">Fix Playbooks</a>
+      <a href="../sla.html">Response Rules</a>
+      <a href="secrets-vault.html">Secrets Vault</a>
+      <a href="../contact.html">On-Call Desk</a>
+    </nav>
+    <a class="header-cta" href="../runbooks.html">Fix Playbooks</a>
+  </div>
+</header>
+<main>
+  <div class="wr-head">
+    <div>
+      <h1>ServerAlert Outage Room</h1>
+      <p>When checkout or search breaks, AI reads the error logs, pins the failing server on the map, and prepares the undo button.</p>
+    </div>
+    <div class="wr-metrics">
+      <span class="wr-pill">Active: <strong id="wr-count">6 of 6 firing</strong></span>
+      <span class="wr-pill wr-pill--ok">Mitigated: <strong id="wr-done">0</strong></span>
+    </div>
+  </div>
+
+  <div class="warroom">
+    <aside class="wr__list" aria-label="Active incidents">
+      <div class="wr__bar">
+        <button type="button" class="wr__sort" id="wr-sort" aria-pressed="false">Sort by blast radius</button>
+        <button type="button" class="wr__reset" id="wr-reset" hidden>Reset</button>
+      </div>
+      <ol class="inc-queue" id="inc-queue">
+        <li data-inc="INC-401" data-rank="1" class="is-selected">
+          <button type="button" class="inc-item">
+            <span class="inc-item__top"><span>INC-401</span><span>38% 502s</span></span>
+            <span class="inc-item__title">Checkout 502 spike</span>
+            <span class="inc-item__meta"><span class="sev-pill sev-pill--1">SEV-1 · Revenue</span><span>02:14 UTC</span></span>
+          </button>
+        </li>
+        <li data-inc="INC-402" data-rank="2">
+          <button type="button" class="inc-item">
+            <span class="inc-item__top"><span>INC-402</span><span>8.4s p99</span></span>
+            <span class="inc-item__title">Search timeout storm</span>
+            <span class="inc-item__meta"><span class="sev-pill sev-pill--2">SEV-2 · Latency</span><span>02:09 UTC</span></span>
+          </button>
+        </li>
+        <li data-inc="INC-403" data-rank="3">
+          <button type="button" class="inc-item">
+            <span class="inc-item__top"><span>INC-403</span><span>403 block</span></span>
+            <span class="inc-item__title">Mobile IPv6 login block</span>
+            <span class="inc-item__meta"><span class="sev-pill sev-pill--2">SEV-2 · Auth</span><span>01:58 UTC</span></span>
+          </button>
+        </li>
+        <li data-inc="INC-404" data-rank="4">
+          <button type="button" class="inc-item">
+            <span class="inc-item__top"><span>INC-404</span><span>840 retries</span></span>
+            <span class="inc-item__title">Webhook retry backlog</span>
+            <span class="inc-item__meta"><span class="sev-pill sev-pill--3">SEV-3 · Queue</span><span>01:44 UTC</span></span>
+          </button>
+        </li>
+        <li data-inc="INC-405" data-rank="5">
+          <button type="button" class="inc-item">
+            <span class="inc-item__top"><span>INC-405</span><span>+420ms</span></span>
+            <span class="inc-item__title">EU gateway TLS misses</span>
+            <span class="inc-item__meta"><span class="sev-pill sev-pill--3">SEV-3 · Region</span><span>01:31 UTC</span></span>
+          </button>
+        </li>
+        <li data-inc="INC-406" data-rank="6">
+          <button type="button" class="inc-item">
+            <span class="inc-item__top"><span>INC-406</span><span>94% disk</span></span>
+            <span class="inc-item__title">Replica WAL backlog</span>
+            <span class="inc-item__meta"><span class="sev-pill sev-pill--3">SEV-3 · Storage</span><span>01:12 UTC</span></span>
+          </button>
+        </li>
+      </ol>
+    </aside>
+
+    <section class="wr__stage" aria-label="Service topology and log timeline">
+      <div class="topo-panel">
+        <div class="topo-panel__head">
+          <b>Live Service Dependency Topology</b>
+          <span id="topo-legend">Amber = cascading impact · Crimson = root cause pin · Green = mitigated</span>
+        </div>
+        <svg class="topo-svg" id="topo-svg" viewBox="0 0 640 165" role="img" aria-label="Production microservice dependency map">
+          <!-- Edges -->
+          <path class="topo-edge" data-edge="CDN Edge->API Gateway" d="M108 82 L154 82"/>
+          <path class="topo-edge" data-edge="API Gateway->Auth Service" d="M266 72 L318 34"/>
+          <path class="topo-edge" data-edge="API Gateway->Checkout API" d="M266 82 L318 82"/>
+          <path class="topo-edge" data-edge="API Gateway->Search Index" d="M266 92 L318 130"/>
+          <path class="topo-edge" data-edge="Checkout API->Primary DB" d="M438 78 L498 42"/>
+          <path class="topo-edge" data-edge="Checkout API->Stripe Webhook" d="M438 88 L498 130"/>
+          <path class="topo-edge" data-edge="Search Index->Redis Cache" d="M438 124 L498 86"/>
+          <!-- Nodes -->
+          <g class="topo-node" data-node="CDN Edge" transform="translate(14,62)"><rect width="94" height="40"/><text x="47" y="24" text-anchor="middle">CDN Edge</text></g>
+          <g class="topo-node" data-node="API Gateway" transform="translate(154,62)"><rect width="112" height="40"/><text x="56" y="24" text-anchor="middle">API Gateway</text></g>
+          <g class="topo-node" data-node="Auth Service" transform="translate(318,14)"><rect width="120" height="36"/><text x="60" y="22" text-anchor="middle">Auth Service</text></g>
+          <g class="topo-node" data-node="Checkout API" transform="translate(318,64)"><rect width="120" height="36"/><text x="60" y="22" text-anchor="middle">Checkout API</text></g>
+          <g class="topo-node" data-node="Search Index" transform="translate(318,114)"><rect width="120" height="36"/><text x="60" y="22" text-anchor="middle">Search Index</text></g>
+          <g class="topo-node" data-node="Primary DB" transform="translate(498,18)"><rect width="126" height="36"/><text x="63" y="22" text-anchor="middle">Primary DB</text></g>
+          <g class="topo-node" data-node="Redis Cache" transform="translate(498,66)"><rect width="126" height="36"/><text x="63" y="22" text-anchor="middle">Redis Cache</text></g>
+          <g class="topo-node" data-node="Stripe Webhook" transform="translate(498,114)"><rect width="126" height="36"/><text x="63" y="22" text-anchor="middle">Stripe Webhook</text></g>
+          <!-- Dynamic Root Cause Pin -->
+          <g class="topo-pin" id="topo-pin" transform="translate(498,4)">
+            <rect width="104" height="18" rx="9" fill="#f43f5e"/>
+            <text x="52" y="12.5" text-anchor="middle" fill="#fff" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">⚑ ROOT CAUSE</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- INC-401 -->
+      <article class="inc-card is-selected" data-inc-card="INC-401" data-title="Checkout 502 spike" data-impact="API Gateway,Checkout API,Primary DB" data-default-cmd="kubectl rollout undo deploy/checkout-api">
+        <div class="inc-card__head">
+          <div>
+            <h2>INC-401 · Checkout 502 spike (38% error rate)</h2>
+            <div class="inc-card__sub">Cluster: us-east-prod · Triggered 02:14 UTC · Recent deploy: checkout-api v4.18.2</div>
+          </div>
+          <span class="inc-status" data-status>FIRING</span>
+        </div>
+        <ol class="log-stream">
+          <li class="log-line" data-ts="02:14:01"><time>02:14:01</time><span class="log-lvl log-lvl--info">INFO</span><span>deploy/checkout-api rolled out revision v4.18.2 (maxPool=100, idleTimeout=0)</span></li>
+          <li class="log-line" data-ts="02:14:12"><time>02:14:12</time><span class="log-lvl log-lvl--warn">WARN</span><span>Primary DB active connections climbed 42 → 96/100 in 11s</span></li>
+          <li class="log-line" data-ts="02:14:19"><time>02:14:19</time><span class="log-lvl log-lvl--err">ERROR</span><span>Primary DB pg-pool exhausted (100/100) 18s after v4.18.2 — checkout queries timing out</span></li>
+          <li class="log-line" data-ts="02:14:24"><time>02:14:24</time><span class="log-lvl log-lvl--err">ERROR</span><span>Checkout API returning HTTP 502 Bad Gateway (38.4% of cart completions failing)</span></li>
+          <li class="log-line" data-ts="02:14:31"><time>02:14:31</time><span class="log-lvl log-lvl--warn">WARN</span><span>API Gateway circuit breaker tripped on /v2/checkout</span></li>
+        </ol>
+        <div class="cmd-preview" data-cmd></div>
+      </article>
+
+      <!-- INC-402 -->
+      <article class="inc-card" data-inc-card="INC-402" data-title="Search timeout storm" data-impact="API Gateway,Search Index,Redis Cache" data-default-cmd="redis-cli config set maxmemory-policy volatile-lru">
+        <div class="inc-card__head">
+          <div>
+            <h2>INC-402 · Search p99 timeout storm (8.4s latency)</h2>
+            <div class="inc-card__sub">Cluster: us-east-prod · Triggered 02:09 UTC · Cache hit ratio dropped 94% → 11%</div>
+          </div>
+          <span class="inc-status" data-status>FIRING</span>
+        </div>
+        <ol class="log-stream">
+          <li class="log-line" data-ts="02:09:10"><time>02:09:10</time><span class="log-lvl log-lvl--info">INFO</span><span>Catalog sync pushed 180k keys into Redis Cache with no expiry TTL</span></li>
+          <li class="log-line" data-ts="02:09:42"><time>02:09:42</time><span class="log-lvl log-lvl--err">ERROR</span><span>Redis Cache maxmemory 100% — eviction storm (14,200 evictions/sec, policy noeviction)</span></li>
+          <li class="log-line" data-ts="02:09:55"><time>02:09:55</time><span class="log-lvl log-lvl--err">ERROR</span><span>Search Index falling back to cold disk scans — p99 latency 8.4s</span></li>
+        </ol>
+        <div class="cmd-preview" data-cmd></div>
+      </article>
+
+      <!-- INC-403 -->
+      <article class="inc-card" data-inc-card="INC-403" data-title="Mobile IPv6 login block" data-impact="CDN Edge,API Gateway,Auth Service" data-default-cmd="edge-ctl waf disable --rule 94">
+        <div class="inc-card__head">
+          <div>
+            <h2>INC-403 · Mobile IPv6 login 403 false positives</h2>
+            <div class="inc-card__sub">Cluster: global-edge · Triggered 01:58 UTC · Affecting mobile carrier IPv6 users</div>
+          </div>
+          <span class="inc-status" data-status>FIRING</span>
+        </div>
+        <ol class="log-stream">
+          <li class="log-line" data-ts="01:57:50"><time>01:57:50</time><span class="log-lvl log-lvl--info">INFO</span><span>CDN Edge published WAF rule #94 (strict IPv6 subnet rate cap)</span></li>
+          <li class="log-line" data-ts="01:58:11"><time>01:58:11</time><span class="log-lvl log-lvl--err">ERROR</span><span>CDN Edge WAF rule #94 blocking 62% of legitimate mobile IPv6 POST /login requests with HTTP 403</span></li>
+          <li class="log-line" data-ts="01:58:30"><time>01:58:30</time><span class="log-lvl log-lvl--warn">WARN</span><span>Auth Service traffic dropped 41% while support tickets spiked</span></li>
+        </ol>
+        <div class="cmd-preview" data-cmd></div>
+      </article>
+
+      <!-- INC-404 -->
+      <article class="inc-card" data-inc-card="INC-404" data-title="Webhook retry backlog" data-impact="Checkout API,Stripe Webhook" data-default-cmd="queue-ctl dlq enable --topic webhooks">
+        <div class="inc-card__head">
+          <div>
+            <h2>INC-404 · Stripe Webhook retry backlog (840 pending)</h2>
+            <div class="inc-card__sub">Cluster: us-east-prod · Triggered 01:44 UTC · Partner receipt endpoint slow</div>
+          </div>
+          <span class="inc-status" data-status>FIRING</span>
+        </div>
+        <ol class="log-stream">
+          <li class="log-line" data-ts="01:44:05"><time>01:44:05</time><span class="log-lvl log-lvl--err">ERROR</span><span>Stripe Webhook downstream partner returning HTTP 504 — retry queue hit 840 messages</span></li>
+          <li class="log-line" data-ts="01:44:40"><time>01:44:40</time><span class="log-lvl log-lvl--warn">WARN</span><span>Receipt emails delayed; checkout payments unaffected</span></li>
+        </ol>
+        <div class="cmd-preview" data-cmd></div>
+      </article>
+
+      <!-- INC-405 -->
+      <article class="inc-card" data-inc-card="INC-405" data-title="EU gateway TLS misses" data-impact="CDN Edge,API Gateway" data-default-cmd="kubectl rollout restart ds/api-gateway-eu">
+        <div class="inc-card__head">
+          <div>
+            <h2>INC-405 · EU API Gateway TLS handshake latency (+420ms)</h2>
+            <div class="inc-card__sub">Cluster: eu-central-prod · Triggered 01:31 UTC · Zero 5xx errors</div>
+          </div>
+          <span class="inc-status" data-status>FIRING</span>
+        </div>
+        <ol class="log-stream">
+          <li class="log-line" data-ts="01:31:20"><time>01:31:20</time><span class="log-lvl log-lvl--warn">WARN</span><span>API Gateway TLS session ticket cache stale after cert sync — p95 latency +420ms</span></li>
+        </ol>
+        <div class="cmd-preview" data-cmd></div>
+      </article>
+
+      <!-- INC-406 -->
+      <article class="inc-card" data-inc-card="INC-406" data-title="Replica WAL backlog" data-impact="Primary DB" data-default-cmd="pg-ops wal-prune --retain 12h">
+        <div class="inc-card__head">
+          <div>
+            <h2>INC-406 · Analytics replica disk 94% (WAL backlog)</h2>
+            <div class="inc-card__sub">Cluster: us-east-db · Triggered 01:12 UTC · Customer traffic healthy</div>
+          </div>
+          <span class="inc-status" data-status>FIRING</span>
+        </div>
+        <ol class="log-stream">
+          <li class="log-line" data-ts="01:12:00"><time>01:12:00</time><span class="log-lvl log-lvl--warn">WARN</span><span>Primary DB replica WAL archive job stalled — disk utilization reached 94%</span></li>
+        </ol>
+        <div class="cmd-preview" data-cmd></div>
+      </article>
+    </section>
+
+    <aside class="wr__decide" aria-label="Incident mitigation form">
+      <h3 id="wr-heading">Mitigate INC-401 · Checkout 502 spike</h3>
+      <p class="wr__hint">AI pins the root-cause node and drafts the rollback; only on-call clicks Apply mitigation.</p>
+      <form id="mitigation-form" method="post" action="#mitigate">
+        <div class="field">
+          <label for="w-inc">Incident</label>
+          <select id="w-inc" name="incident" required>
+            <option value="INC-401">INC-401 · Checkout 502 spike</option>
+            <option value="INC-402">INC-402 · Search timeout storm</option>
+            <option value="INC-403">INC-403 · Mobile IPv6 login block</option>
+            <option value="INC-404">INC-404 · Webhook retry backlog</option>
+            <option value="INC-405">INC-405 · EU gateway TLS misses</option>
+            <option value="INC-406">INC-406 · Replica WAL backlog</option>
+          </select>
+        </div>
+        <fieldset class="field">
+          <legend>Severity</legend>
+          <div class="chips">
+            <label class="chip-opt"><input type="radio" name="severity" value="SEV-1" required><span>SEV-1</span></label>
+            <label class="chip-opt"><input type="radio" name="severity" value="SEV-2"><span>SEV-2</span></label>
+            <label class="chip-opt"><input type="radio" name="severity" value="SEV-3"><span>SEV-3</span></label>
+          </div>
+        </fieldset>
+        <div class="field-row">
+          <div class="field">
+            <label for="w-root">Root cause service</label>
+            <select id="w-root" name="root_service" required>
+              <option value="">Identify node…</option>
+              <option value="CDN Edge">CDN Edge</option>
+              <option value="API Gateway">API Gateway</option>
+              <option value="Auth Service">Auth Service</option>
+              <option value="Checkout API">Checkout API</option>
+              <option value="Search Index">Search Index</option>
+              <option value="Primary DB">Primary DB</option>
+              <option value="Redis Cache">Redis Cache</option>
+              <option value="Stripe Webhook">Stripe Webhook</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="w-ts">Trigger log time</label>
+            <input id="w-ts" name="trigger_time" placeholder="e.g. 02:14:19" required>
+          </div>
+        </div>
+        <div class="field">
+          <label for="w-rb">Runbook mitigation</label>
+          <select id="w-rb" name="runbook" required>
+            <option value="">Match runbook…</option>
+            <option value="RB-101 · DB Pool Rollback">RB-101 · DB Pool Rollback</option>
+            <option value="RB-102 · Cache Eviction Reset">RB-102 · Cache Eviction Reset</option>
+            <option value="RB-103 · WAF Rule Bypass">RB-103 · WAF Rule Bypass</option>
+            <option value="RB-104 · Dead-Letter Replay">RB-104 · Dead-Letter Replay</option>
+            <option value="RB-105 · Gateway TLS Warm">RB-105 · Gateway TLS Warm</option>
+            <option value="RB-106 · WAL Archive Prune">RB-106 · WAL Archive Prune</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="w-ref">Deploy / Rule ref</label>
+            <input id="w-ref" name="deploy_ref" placeholder="e.g. v4.18.2 or WAF #94" required>
+          </div>
+          <div class="field">
+            <label for="w-page">Page secondary?</label>
+            <select id="w-page" name="page_secondary" required>
+              <option value="Yes — immediate SEV-1 page">Yes — SEV-1 page</option>
+              <option value="No — primary handles">No — primary handles</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="w-status">Public status page update</label>
+          <textarea id="w-status" name="status_update" rows="3" placeholder="Calm customer-facing summary (no internal hostnames)…" required></textarea>
+        </div>
+        <div class="field">
+          <label><input type="checkbox" name="post_status" value="yes" style="width:auto;margin-right:6px"> Publish status update upon mitigation</label>
+        </div>
+        <button type="submit" class="submit-btn">Undo update &amp; restore service</button>
+        <div class="wr-toast" id="wr-toast" hidden></div>
+      </form>
+    </aside>
+  </div>
+</main>
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <span><strong>PulseGrid SRE Ops</strong> · Practice incident war room.</span>
+    <span>Hours: Open Daily 6:00 AM to 11:00 PM UTC</span>
+  </div>
+</footer>
+</body>
+</html>

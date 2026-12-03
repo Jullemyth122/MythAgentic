@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "placement_advisor",
+  "front_man": "placement_advisor",
+  "available": false,
+  "reason": "Static discovery manifest; actions run via the action bridge and /api/score-page."
+}
